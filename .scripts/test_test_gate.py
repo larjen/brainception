@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""The test gate before script commits exists and is active."""
+import os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HOOK = ROOT / '.githooks' / 'pre-commit'
+
+
+def git(*args, cwd=ROOT):
+    return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True)
+
+
+def check_commit_with_paths():
+    """`git commit -- <files>` gives the hook a temporary index. A test that runs git in its own folder must
+    not write to it, or the commit gets the wrong content. This makes a real commit through the hook and the runner."""
+    with tempfile.TemporaryDirectory() as d:
+        repo = Path(d, 'repo')
+        (repo / '.scripts').mkdir(parents=True)
+        (repo / '.githooks').mkdir()
+        shutil.copy(HOOK, repo / '.githooks/pre-commit')
+        shutil.copy(ROOT / '.scripts/run_tests.py', repo / '.scripts/run_tests.py')
+        (repo / '.scripts/local_env.py').write_text(
+            'from pathlib import Path\n'
+            'def env_for(role, root): return None, None\n'
+            'def interpreter(env): return Path(__file__).parent / "no-such-python"\n', encoding='utf-8')
+        (repo / '.scripts/test_writes.py').write_text(
+            'import subprocess, tempfile\nfrom pathlib import Path\n'
+            'with tempfile.TemporaryDirectory() as d:\n'
+            '    Path(d, "stray.md").write_text("x")\n'
+            '    for a in (["init", "-q"], ["add", "-A"]):\n'
+            '        subprocess.run(["git", *a], cwd=d, check=True)\n', encoding='utf-8')
+        (repo / '.scripts/x.py').write_text('a = 1\n', encoding='utf-8')
+        (repo / 'note.md').write_text('x\n', encoding='utf-8')
+        env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+
+        def run(*args):
+            r = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *args], cwd=repo, capture_output=True, text=True, env=env)
+            assert r.returncode == 0, (args, r.stdout + r.stderr)
+            return r
+
+        run('init', '-q')
+        run('add', '-A')
+        run('commit', '-q', '-m', 'start')
+        before = run('ls-tree', '-r', '--name-only', 'HEAD').stdout
+        run('config', 'core.hooksPath', '.githooks')
+        (repo / '.scripts/x.py').write_text('a = 2\n', encoding='utf-8')
+        r = run('commit', '-m', 'change', '--', '.scripts/x.py')
+        assert '1 tests, 0 failed' in r.stderr, r.stderr
+        assert run('ls-tree', '-r', '--name-only', 'HEAD').stdout == before, 'the commit got the wrong files'
+        assert run('show', '--format=', '--name-only', 'HEAD').stdout.split() == ['.scripts/x.py']
+        assert run('status', '--porcelain', '--untracked-files=no').stdout == ''
+
+
+def main():
+    assert HOOK.is_file(), '.githooks/pre-commit is missing'
+    assert os.access(HOOK, os.X_OK), '.githooks/pre-commit is not executable'
+    note_path_value = git('config', 'core.hooksPath').stdout.strip()
+    assert note_path_value == '.githooks', 'the test gate is not active; run: git config core.hooksPath .githooks'
+    # The hook skips the test suite when the commit does not touch .scripts/.
+    with tempfile.TemporaryDirectory() as d:
+        git('init', '-q', cwd=d)
+        Path(d, 'note.md').write_text('x\n', encoding='utf-8')
+        git('add', 'note.md', cwd=d)
+        r = subprocess.run(['sh', str(HOOK)], cwd=d, capture_output=True, text=True)
+        assert r.returncode == 0 and 'running the test suite' not in r.stderr, r.stderr
+        # and it reacts when .scripts/ is included (here without run_tests.py, so it must fail).
+        Path(d, '.scripts').mkdir()
+        Path(d, '.scripts', 'x.py').write_text('pass\n', encoding='utf-8')
+        git('add', '.scripts/x.py', cwd=d)
+        r = subprocess.run(['sh', str(HOOK)], cwd=d, capture_output=True, text=True)
+        assert r.returncode != 0 and 'running the test suite' in r.stderr, r.stderr
+    check_commit_with_paths()
+    print('OK')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,7 @@
+# For shrink_pdf.py and prepare_sources.py. All have ready wheels for macOS, Windows and Linux.
+pikepdf>=9,<11
+Pillow>=10,<13
+pypdf>=5,<7
+# pypdf needs cryptography for AES-encrypted PDFs; without it validate.py stops in the middle of the check.
+cryptography>=3.1
+PyYAML>=6,<7

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Test gate before commits that change scripts.
+# If the commit touches a file under .scripts/, the whole unit test suite runs; one red test stops the commit.
+# Enable in a checkout with: git config core.hooksPath .githooks
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+if git diff --cached --name-only --diff-filter=ACMRD | grep -q '^\.scripts/'; then
+  echo "pre-commit: the commit changes .scripts/ – running the test suite …" >&2
+  # python3 is missing on many Windows machines, where Python answers to python or py.
+  PY=$(command -v python3 || command -v python || command -v py) || { echo "pre-commit: no Python found" >&2; exit 1; }
+  if ! "$PY" "$ROOT/.scripts/run_tests.py" >&2; then
+    echo "pre-commit: the test suite is red. Fix the failure before committing the script change." >&2
+    exit 1
+  fi
+fi
+exit 0

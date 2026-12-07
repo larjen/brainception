@@ -1,0 +1,757 @@
+{
+ "types": [
+  "source",
+  "claim",
+  "first_principle",
+  "opinion",
+  "tension",
+  "person",
+  "organization",
+  "product",
+  "topic",
+  "source_text",
+  "own_words",
+  "idea",
+  "piece",
+  "conversation",
+  "profile",
+  "project",
+  "system",
+  "inbox",
+  "template",
+  "position",
+  "deliverable",
+  "result",
+  "competence",
+  "education",
+  "certification",
+  "recommendation",
+  "record",
+  "career_term"
+ ],
+ "statuses": {
+  "source": [
+   "unprocessed",
+   "processed",
+   "unavailable"
+  ],
+  "claim": [
+   "unresolved",
+   "assessed"
+  ],
+  "tension": [
+   "candidate",
+   "confirmed-by-agent",
+   "confirmed",
+   "rejected"
+  ],
+  "idea": [
+   "seed",
+   "developing",
+   "abandoned",
+   "used"
+  ],
+  "piece": [
+   "idea",
+   "draft",
+   "ready",
+   "published"
+  ],
+  "project": [
+   "active",
+   "paused",
+   "completed",
+   "abandoned"
+  ],
+  "first_principle": [
+   "unresolved",
+   "assessed"
+  ],
+  "opinion": [
+   "unresolved",
+   "assessed"
+  ]
+ },
+ "kinds": {
+  "source": [
+   "article",
+   "newspaper-clipping",
+   "thesis",
+   "book",
+   "podcast",
+   "video",
+   "report",
+   "guide",
+   "study",
+   "linkedin-post",
+   "x-post",
+   "certificate",
+   "letter",
+   "agreement",
+   "screenshot",
+   "document"
+  ],
+  "claim": [
+   "assertion",
+   "finding",
+   "prediction"
+  ],
+  "tension": [
+   "contradiction",
+   "disagreement",
+   "dilemma"
+  ],
+  "topic": [
+   "domain",
+   "topic",
+   "subtopic",
+   "subdomain"
+  ],
+  "organization": [
+   "company",
+   "media",
+   "public",
+   "research",
+   "association",
+   "unknown"
+  ],
+  "piece": [
+   "medium",
+   "linkedin"
+  ],
+  "project": [
+   "text",
+   "dialogue",
+   "bank",
+   "experiment"
+  ],
+  "opinion": [
+   "opinion",
+   "advice"
+  ],
+  "record": [
+   "terms",
+   "test"
+  ],
+  "career_term": [
+   "role",
+   "seniority",
+   "employment-basis",
+   "industry",
+   "deliverable-type",
+   "impact-area",
+   "competency-area",
+   "degree"
+  ]
+ },
+ "domains": [],
+ "relations": {
+  "topics": {
+   "from": [
+    "*"
+   ],
+   "to": [
+    "topic"
+   ]
+  },
+  "sources": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion",
+    "tension",
+    "own_words",
+    "position",
+    "deliverable",
+    "result",
+    "education",
+    "certification",
+    "recommendation",
+    "record",
+    "organization",
+    "career_term"
+   ],
+   "to": [
+    "source"
+   ]
+  },
+  "by": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion",
+    "own_words",
+    "recommendation"
+   ],
+   "to": [
+    "person",
+    "organization"
+   ]
+  },
+  "authors": {
+   "from": [
+    "source"
+   ],
+   "to": [
+    "person"
+   ]
+  },
+  "publisher": {
+   "from": [
+    "source"
+   ],
+   "to": [
+    "organization"
+   ]
+  },
+  "parent": {
+   "from": [
+    "topic"
+   ],
+   "to": [
+    "topic"
+   ]
+  },
+  "supports": {
+   "from": [
+    "claim",
+    "first_principle"
+   ],
+   "to": [
+    "claim",
+    "first_principle"
+   ]
+  },
+  "contradicts": {
+   "from": [
+    "claim",
+    "first_principle"
+   ],
+   "to": [
+    "claim",
+    "first_principle"
+   ]
+  },
+  "supersedes": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "between": {
+   "from": [
+    "tension"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "answers": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "tension"
+   ]
+  },
+  "based_on": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "develops": {
+   "from": [
+    "idea",
+    "piece"
+   ],
+   "to": [
+    "tension",
+    "idea",
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "quotes": {
+   "from": [
+    "piece",
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "own_words"
+   ]
+  },
+  "part_of": {
+   "from": [
+    "idea",
+    "piece",
+    "conversation"
+   ],
+   "to": [
+    "project"
+   ]
+  },
+  "mentions": {
+   "from": [
+    "*"
+   ],
+   "to": [
+    "person",
+    "organization",
+    "product",
+    "position",
+    "deliverable",
+    "result",
+    "competence",
+    "education",
+    "certification",
+    "recommendation",
+    "record",
+    "career_term"
+   ]
+  },
+  "affiliated_with": {
+   "from": [
+    "person"
+   ],
+   "to": [
+    "organization"
+   ]
+  },
+  "related": {
+   "from": [
+    "*"
+   ],
+   "to": [
+    "*"
+   ]
+  },
+  "maker": {
+   "from": [
+    "product"
+   ],
+   "to": [
+    "organization"
+   ]
+  },
+  "challenges": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "opinion"
+   ]
+  },
+  "explains": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "example_of": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "refines": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "leads_to": {
+   "from": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "experience_for": {
+   "from": [
+    "project",
+    "conversation",
+    "own_words",
+    "piece"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "practiced_in": {
+   "from": [
+    "opinion",
+    "first_principle"
+   ],
+   "to": [
+    "project"
+   ]
+  },
+  "at_odds_with": {
+   "from": [
+    "project",
+    "conversation",
+    "own_words"
+   ],
+   "to": [
+    "claim",
+    "first_principle",
+    "opinion"
+   ]
+  },
+  "held_by": {
+   "from": [
+    "position",
+    "deliverable",
+    "education",
+    "certification"
+   ],
+   "to": [
+    "person"
+   ]
+  },
+  "at_organization": {
+   "from": [
+    "position"
+   ],
+   "to": [
+    "organization"
+   ]
+  },
+  "delivered_in": {
+   "from": [
+    "deliverable"
+   ],
+   "to": [
+    "position"
+   ]
+  },
+  "delivered_for": {
+   "from": [
+    "deliverable"
+   ],
+   "to": [
+    "organization"
+   ]
+  },
+  "achieved_in": {
+   "from": [
+    "result"
+   ],
+   "to": [
+    "position"
+   ]
+  },
+  "outcome_of": {
+   "from": [
+    "result"
+   ],
+   "to": [
+    "deliverable"
+   ]
+  },
+  "demonstrated_in": {
+   "from": [
+    "competence"
+   ],
+   "to": [
+    "result",
+    "deliverable"
+   ]
+  },
+  "acquired_in": {
+   "from": [
+    "competence"
+   ],
+   "to": [
+    "education",
+    "certification"
+   ]
+  },
+  "studied_at": {
+   "from": [
+    "education"
+   ],
+   "to": [
+    "organization"
+   ]
+  },
+  "issued_by": {
+   "from": [
+    "certification"
+   ],
+   "to": [
+    "organization"
+   ]
+  },
+  "about_position": {
+   "from": [
+    "recommendation"
+   ],
+   "to": [
+    "position"
+   ]
+  },
+  "holds_role": {
+   "from": [
+    "position"
+   ],
+   "to": [
+    "career_term"
+   ]
+  },
+  "at_seniority": {
+   "from": [
+    "position"
+   ],
+   "to": [
+    "career_term"
+   ]
+  },
+  "employment_basis": {
+   "from": [
+    "position"
+   ],
+   "to": [
+    "career_term"
+   ]
+  },
+  "in_industry": {
+   "from": [
+    "organization"
+   ],
+   "to": [
+    "career_term"
+   ]
+  },
+  "of_deliverable_type": {
+   "from": [
+    "deliverable"
+   ],
+   "to": [
+    "career_term"
+   ]
+  },
+  "in_impact_area": {
+   "from": [
+    "result"
+   ],
+   "to": [
+    "career_term"
+   ]
+  },
+  "in_competence_area": {
+   "from": [
+    "competence"
+   ],
+   "to": [
+    "career_term"
+   ]
+  },
+  "awarded_degree": {
+   "from": [
+    "education"
+   ],
+   "to": [
+    "career_term"
+   ]
+  }
+ },
+ "optional_kinds": {
+  "person": [
+   "owner"
+  ],
+  "own_words": [
+   "reflection"
+  ],
+  "conversation": [
+   "journal",
+   "dialogue"
+  ]
+ },
+ "endorsement": [
+  "provisional",
+  "confirmed",
+  "changed"
+ ],
+ "values": {
+  "origin": [
+   "own",
+   "agent",
+   "unknown"
+  ],
+  "method": [
+   "extracted",
+   "generated",
+   "unknown"
+  ],
+  "source_check": [
+   "unchecked",
+   "checked",
+   "deviation",
+   "unavailable"
+  ],
+  "confidence": [
+   "unassessed",
+   "low",
+   "moderate",
+   "high"
+  ],
+  "marker": [
+   "unknown"
+  ],
+  "confidential_reasons": [
+   "person",
+   "given_in_confidence",
+   "third_party",
+   "harm",
+   "private"
+  ]
+ },
+ "relation_families": {
+  "argument": [
+   "supports",
+   "contradicts",
+   "challenges",
+   "based_on",
+   "explains",
+   "example_of",
+   "refines",
+   "leads_to",
+   "answers",
+   "supersedes",
+   "related"
+  ],
+  "bridge": [
+   "experience_for",
+   "practiced_in",
+   "at_odds_with"
+  ],
+  "structure": [
+   "topics",
+   "parent",
+   "sources",
+   "by",
+   "authors",
+   "publisher",
+   "maker",
+   "between",
+   "develops",
+   "quotes",
+   "part_of",
+   "mentions",
+   "affiliated_with",
+   "held_by",
+   "at_organization",
+   "delivered_in",
+   "delivered_for",
+   "achieved_in",
+   "outcome_of",
+   "demonstrated_in",
+   "acquired_in",
+   "studied_at",
+   "issued_by",
+   "about_position",
+   "holds_role",
+   "at_seniority",
+   "employment_basis",
+   "in_industry",
+   "of_deliverable_type",
+   "in_impact_area",
+   "in_competence_area",
+   "awarded_degree"
+  ],
+  "reason_required_from": "2026-12-07",
+  "reason_required": [
+   "explains",
+   "example_of",
+   "refines",
+   "leads_to",
+   "experience_for",
+   "practiced_in",
+   "at_odds_with"
+  ]
+ },
+ "depth": {
+  "read_depth": [
+   "full",
+   "main-text",
+   "partial",
+   "summary",
+   "unknown"
+  ],
+  "check_depth": [
+   "context",
+   "passage",
+   "summary",
+   "none"
+  ],
+  "read_depth_needs_scope": [
+   "full",
+   "main-text",
+   "partial"
+  ],
+  "context_read_depths": [
+   "full",
+   "main-text"
+  ],
+  "located_check_depths": [
+   "context",
+   "passage"
+  ],
+  "depth_strict": true
+ },
+ "renamed": {},
+ "rule_start": {
+  "bound_citation": "2026-12-07",
+  "improvement_expectation": "2026-12-07",
+  "improvement_keep": "2026-12-07",
+  "night_handled_section": "2026-12-07"
+ }
+}

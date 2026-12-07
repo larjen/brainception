@@ -1,0 +1,528 @@
+#!/usr/bin/env python3
+"""Export the bank's system layer as a blank brain that a new owner sets up with the skill set-up-bank.
+
+The export copies only what .scripts/export_list.json allows, from the files Git tracks: scripts and tests, skills,
+the hook, AGENTS.md and CLAUDE.md, the type registry, the locale files, the template sets and the rule notes. It never
+copies 00-System/bank.json, the bank's own pages (purpose, voice, registers, status pages, system decisions), notes,
+sources, history or local environments. In the copy it
+
+- removes this bank's traces from the rule notes' front matter (ai_history and history), and their former names (aliases and ids),
+- gives the rule notes and the type registry the date of the export instead of this bank's dates,
+- empties the domain list and the list of renamed notes in the type registry (a new bank starts without domains),
+- removes references to this bank's improvement register, such as a number in parentheses after a rule; commands and
+  test data that use a number as an example keep it,
+- leaves out the locale texts that only the excluded scripts use,
+- empties `common_names` in the copy of the export list, since the words show what this bank's notes are called,
+- shows the system text (skills, rules, AGENTS.md) and the template sets in English, the shared system language, so a
+  new owner meets one language whatever the exporting bank speaks,
+- writes 00-System/export.json with the source locale and, when the text is shown in English, the checksum of each
+  rendered file and the places of its names as key paths, so setup puts the new bank's names in at the same places and
+  never renders back from English, and the copy holds no text in the source language,
+
+- empties the tables of rule notes that fill up with this bank's note titles (Relation proposals),
+- writes README.md, the page a person reads before the first start (the title from the list, what the brain needs, how
+  to begin, every skill and the modules of the export list; when the list names a public `repository`, a text to paste
+  into an agent that installs the brain from it, and export.json names the repository for setup), and LICENSE (MIT, with the neutral holder from the list); setup replaces the README
+  with the bank's front page,
+- gives the copy a version in export.json: the date and a checksum of what was copied,
+
+and then scans the copy for the owner's name, each part of it, aliases and id, the Git remote and its account, the Git
+author, the machine's user name, the bank folder's name and e-mail addresses (`finds`; the list's public repository
+address is the one text allowed to name the account; a name is also found with a
+genitive s and when broken over two lines), and for the
+names of the bank's own notes: people, organisations, products, career, own words, projects, pieces and profiles
+(`name_finds`). Names that are also ordinary words or well-known tools are under `common_names` in the export list. A
+find of either kind gives exit code 1 and the place. The scan cannot find an example that is reworded, so the text must
+still be read. The export writes only to a new folder outside the bank and never pushes.
+Why: a copy is free to share, so it must hold the system and nothing of the owner. The owner's name alone is not enough:
+the name of something the owner built or a customer can also show who the owner is.
+
+Before the first file is copied the export checks that every selected file is on disk, is text (a file that cannot be
+read cannot be scanned) and has no uncommitted changes, so the copy can be traced to one commit. The result names that
+commit and `manifest_sha256`, one checksum over the whole copy; both go in the bank's log, never in the copy.
+
+  python3 .scripts/export_bank.py --dest <new folder outside the bank>
+  python3 .scripts/export_bank.py --dest <scratch folder> --working-tree     # a trial of uncommitted work, never to hand over
+  python3 .scripts/export_bank.py --manifest <export folder>                 # the folder's checksum, to compare with the log
+"""
+import argparse
+import datetime
+import fnmatch
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+from pathlib import Path
+
+import yaml
+
+import bank_schema
+
+ROOT = Path(__file__).resolve().parents[1]
+LIST = '.scripts/export_list.json'
+EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+SAFE_EMAIL = re.compile(r'@(?:example\.(?:org|com|net)|anthropic\.com)$')
+
+
+TITLED, retitle = bank_schema.TITLED, bank_schema.retitle  # in bank_schema, so setup needs no export module
+BLANK_TITLE = 'Brain'
+
+
+class ExportError(Exception):
+    pass
+
+
+def tracked(root):
+    r = subprocess.run(['git', 'ls-files', '-z'], cwd=root, capture_output=True, text=True)
+    if r.returncode:
+        raise ExportError('not a Git repository: ' + r.stderr.strip())
+    return [p for p in r.stdout.split('\0') if p]
+
+
+def uncommitted(root, files):
+    """The selected files that differ from the last commit, staged or not."""
+    r = subprocess.run(['git', 'status', '--porcelain', '-z', '--', *files], cwd=root, capture_output=True, text=True)
+    if r.returncode:
+        raise ExportError('git status failed: ' + r.stderr.strip())
+    return sorted({x[3:] for x in r.stdout.split('\0') if x})
+
+
+def selection(root, working_tree=True):
+    """The relative paths the export copies. Entries in `exclude` are globs, like those in `include`; `spec['excluded_files']`
+    holds the tracked files they match."""
+    spec = json.loads((root / LIST).read_text(encoding='utf-8'))
+    N = bank_schema.names(root)
+    templates = N.folder('templates')
+    include = spec['include'] + [templates + '/*.md', templates + '/*/*.md']
+    every = tracked(root)
+    spec['excluded_files'] = [p for p in every if any(fnmatch.fnmatchcase(p, g) for g in spec['exclude'])]
+    files = [p for p in every if any(fnmatch.fnmatchcase(p, g) for g in include) and p not in spec['excluded_files']]
+    # Everything is checked before the first file is copied, so a refusal leaves the destination empty.
+    missing = [p for p in files if not (root / p).is_file()]
+    if missing:
+        raise ExportError('tracked files are missing on disk: ' + ', '.join(missing))
+    binary = []
+    for p in files:
+        try:
+            (root / p).read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            binary.append(p)
+    if binary:
+        raise ExportError('the list would export files that are not text and cannot be scanned: ' + ', '.join(binary))
+    if not working_tree:
+        changed = uncommitted(root, files)
+        if changed:
+            raise ExportError('uncommitted changes in files the export copies; commit them first, so the export can be traced '
+                              'to a commit: ' + ', '.join(changed))
+    # Never, whatever the list says: settings, the bank's own pages and anything in a content folder.
+    own = {bank_schema.SETTINGS, '00-System/Purpose.md', '00-System/Voice.md'}
+    own |= {'00-System/%s.md' % N.file(k) for k in ('improvements', 'recurring_needs', 'journal', 'domains', 'system_decisions',
+                                                   'curation_status')}
+    allowed_top = {'.scripts', '.claude', '.githooks', '00-System', templates, 'AGENTS.md', 'CLAUDE.md', '.gitignore', '.gitattributes'}
+    bad = [p for p in files if p in own or p.split('/')[0] not in allowed_top
+           or (p.startswith('00-System/') and p.count('/') > 1 and not p.startswith(bank_schema.LOCALES + '/'))]
+    if bad:
+        raise ExportError('the list would export what must stay: ' + ', '.join(bad))
+    # The modules name parts of what is copied; a line that matches nothing is a file that was renamed or removed.
+    spec['module_files'] = {}
+    for name, module in spec.get('modules', {}).items():
+        stale = [g for g in module['files'] if not any(fnmatch.fnmatchcase(p, g) for p in files)]
+        if stale:
+            raise ExportError('module %s in the export list names nothing that is copied: %s' % (name, ', '.join(stale)))
+        spec['module_files'][name] = sorted(p for p in files if any(fnmatch.fnmatchcase(p, g) for g in module['files']))
+    return sorted(files), spec
+
+
+def unused_texts(root, files, spec):
+    """Locale texts that only excluded scripts use: no exported script or skill has the whole key, or a whole prefix of it
+    (keys built as 'prefix_' + part), as a quoted string, and an excluded script does.
+    Why: matching only the start of a string lets one key such as 'source_check_note' keep every source_ text."""
+    read = lambda rels: ''.join((root / r).read_text(encoding='utf-8') for r in rels
+                                if r.endswith(('.py', '.md')) and (root / r).is_file())  # an excluded file may be missing from the bank
+    included, excluded = read(files), read(spec.get('excluded_files', spec['exclude']))
+    used = lambda k, t: any(q + p + q in t for p in [k] + [k[:i + 1] for i, c in enumerate(k) if c == '_'] for q in '\'"')
+    texts = bank_schema.locale(root, bank_schema.schema_locale(root)).get('texts', {})
+    return sorted(k for k in texts if not used(k, included) and used(k, excluded))
+
+
+def strip_front_matter(text, keys):
+    """Remove top-level front matter keys with their indented lines."""
+    if not text.startswith('---\n') or '\n---\n' not in text[4:]:
+        return text
+    end = text.index('\n---\n', 4)
+    lines, out, skip = text[4:end].split('\n'), [], False
+    for line in lines:
+        top = re.match(r'([A-Za-z_]+):', line)
+        if top:
+            skip = top.group(1) in keys
+        if not skip:
+            out.append(line)
+    return '---\n' + '\n'.join(out) + text[end:]
+
+
+# References to the improvement register, in the forms the system text uses. A number in any other form is left alone.
+_ID = re.escape(bank_schema.own_term('IMP')) + r'-\d{3,}'  # the source bank's register ids
+_IDS = _ID + r'(?:(?:, | and | og |/|–)' + _ID + ')*'
+REFERENCES = [(re.compile(rx), new) for rx, new in (
+    (r'(?m)^[ \t]*# ' + _IDS + r'\.?\n', ''),                   # a comment line with nothing else
+    (r'(?m)[ \t]+# ' + _IDS + r'\.?$', ''),                     # the same after code
+    (r'(# |\"\"\")' + _IDS + ': ', r'\1'),                      # first in a comment or a docstring
+    (r'(?m)^([ \t]+)' + _IDS + ': ', r'\1'),                    # first in a paragraph of a docstring
+    (r'(?m)\n[ \t]*\(' + _IDS + r'\)(?=[.,;]?$)', ''),            # (number) alone on a line: its full stop joins the line above
+    (r' ?\(' + _IDS + r'\)', ''),                               # (number)
+    (r'\(' + _IDS + '[:,;] ', '('),                             # (number: reason)
+    (r'[,;:]? ' + _IDS + r'(?=[):])', ''))]                      # (reason, number) and **Heading number:**
+
+
+def strip_references(text):
+    """Remove references to the bank's improvement register.
+    Why: a new bank has its own register, so the numbers would point to nothing, or later to something else."""
+    for rx, new in REFERENCES:
+        text = rx.sub(new, text)
+    return text
+
+
+def neutral_head(text, title, date):
+    """A rule note's front matter with an id made from its title, the date of the export, and without aliases.
+    Why: the ids and aliases are the pages' former names in this bank, and its dates are this bank's history; links in a
+    new bank use the titles."""
+    text = strip_front_matter(text, {'aliases'})
+    head, sep, body = text.partition('\n---\n')
+    text = re.sub(r'(?m)^(created|updated): .*$', lambda m: "%s: '%s'" % (m[1], date), head) + sep + body
+    return re.sub(r'(?m)^id: system-.*$', 'id: ' + bank_schema.page_id(title), text, count=1)
+
+
+def traces(root):
+    """Words that identify this bank's owner: the person note's id, title and aliases, the remote and its account."""
+    words = set()
+    owner = bank_schema.owner(root)
+    if owner:
+        words.add(owner)
+        for p in (root / bank_schema.names(root).folder('people')).glob('*.md'):
+            t = p.read_text(encoding='utf-8')
+            if re.search(r'(?m)^id: %s$' % re.escape(owner), t):
+                words.add(p.stem)
+                m = re.search(r'(?m)^aliases:\n((?:- [^\n]*\n)+)', t)
+                words |= {a[2:].strip().strip('\'"') for a in (m.group(1).splitlines() if m else [])}
+                # Each part of the owner's name on its own, when it is long enough not to be an ordinary short word.
+                words |= {part for part in re.split(r'[\s,]+', p.stem) if len(part) >= 4}
+    git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True, text=True).stdout.strip()
+    # The remote as the settings have it and as Git has it: a remote added later with git is not in the settings.
+    for remote in {bank_schema.settings(root).get('remote'), git('remote', 'get-url', 'origin')}:
+        if remote:
+            words.add(remote.removesuffix('.git'))
+            m = re.search(r'[:/]([^/:]+)/[^/]+?(?:\.git)?$', remote)
+            if m:
+                words.add(m.group(1))
+    # What the machine calls the owner and the bank: the Git author, the user name and the bank folder's name.
+    words |= {git('config', 'user.name'), Path.home().name, Path(root).resolve().name}
+    return sorted(w for w in words if len(w) >= 3 and w.lower() not in COMMON_FOLDER_NAMES)
+
+
+# Folder and user names that say nothing about an owner; a bank in a folder called this is not scanned for the word.
+COMMON_FOLDER_NAMES = {'bank', 'brain', 'vault', 'notes', 'user', 'home', 'root', 'admin', 'work', 'workspace', 'main', 'test', 'tmp'}
+
+NAMED = ('people', 'organizations', 'products', 'career', 'own_words', 'projects', 'pieces', 'profile')
+
+
+def content_names(root):
+    """The titles and aliases of the bank's own notes that can show who the owner is. Only names with a capital letter
+    and at least four characters; shorter names and names in lower case are mostly ordinary words."""
+    import note_io
+    N, names = bank_schema.names(root), set()
+    folders = [N.folder(k) for k in NAMED] + [N.folder('archive') + '/' + N.sub('archived_projects')]
+    for folder in folders:
+        for p in (Path(root) / folder).rglob('*.md'):
+            try:
+                data = note_io.load(p.read_text(encoding='utf-8'))[0]
+            except (ValueError, yaml.YAMLError):
+                data = {}
+            names |= {p.stem} | {a for a in data.get('aliases') or [] if isinstance(a, str)}
+    names = {unicodedata.normalize('NFC', n).strip() for n in names}
+    return sorted(n for n in names if len(n) >= 4 and n != n.lower())
+
+
+def parts_of(dest):
+    """(place, text) for every text file in the copy."""
+    for p in sorted(Path(dest).rglob('*')):
+        if not p.is_file():
+            continue
+        try:
+            text = p.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            continue
+        yield p.relative_to(dest).as_posix(), text
+
+
+def scan(dest, words, allowed=()):
+    """Finds of the words (whole words, any case) and of e-mail addresses in the copy: ['file:line: word']. The texts in
+    `allowed` (the public repository's address, which the README must name) are blanked first, and only they."""
+    finds = []
+    # A name may be followed by a genitive s (»Kims bank«, "Kim's bank") and may be broken over two lines.
+    pattern = lambda w: r'\s+'.join(map(re.escape, w.split()))
+    rx = re.compile(r"(?<!\w)(%s)(?:['’]?s)?(?!\w)" % '|'.join(map(pattern, sorted(words, key=len, reverse=True))), re.I) if words else None
+    for where, content in parts_of(dest):
+        for a in filter(None, allowed):
+            content = re.sub(re.escape(a), lambda m: ' ' * len(m[0]), content, flags=re.I)
+        hits = [(content.count('\n', 0, m.start()) + 1, ' '.join(m[1].split())) for m in rx.finditer(content)] if rx else []
+        hits += [(i, e) for i, line in enumerate(content.splitlines(), 1) for e in EMAIL.findall(line) if not SAFE_EMAIL.search(e)]
+        finds += ['%s:%d: %s' % (where, i, h) for i, h in sorted(hits)]
+    return finds
+
+
+def scan_names(dest, names, common=()):
+    """Finds of the bank's own names in the copy (whole words, the same case): ['file:line: name'].
+    A common name is matched too, so a name is not found inside a longer common name, and is then left out.
+    Why the same case: a career note can have a job title as its name, and the same word in lower case says nothing about the owner.
+    The whole text is searched first, because a bank has thousands of names and most are nowhere in the copy."""
+    parts = [(where, unicodedata.normalize('NFC', text)) for where, text in parts_of(dest)]
+    everything = '\n'.join(text for _, text in parts)
+    names = {n for n in names if n not in common and n in everything}
+    if not names:
+        return []
+    rx = re.compile(r'(?<!\w)(%s)(?!\w)' % '|'.join(map(re.escape, sorted(names | set(common), key=len, reverse=True))))
+    return ['%s:%d: %s' % (where, i, m[1]) for where, text in parts for i, line in enumerate(text.splitlines(), 1)
+            for m in rx.finditer(line) if m[1] not in common]
+
+
+MIT = """MIT License
+
+Copyright (c) %(year)s %(holder)s
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+GUIDE_MARK = '<!-- blank-brain-guide: set-up-bank replaces this page with the bank\'s front page -->'
+
+
+def skill_rows(dest):
+    """(name, description) of every skill in the copy, from the front matter."""
+    rows = []
+    for p in sorted((Path(dest) / '.claude/skills').glob('*/SKILL.md')):
+        head = p.read_text(encoding='utf-8').split('---', 2)
+        data = yaml.safe_load(head[1]) if len(head) == 3 else {}
+        rows.append((p.parent.name, ' '.join(str((data or {}).get('description', '')).split())))
+    return rows
+
+
+def guide(dest, spec, version):
+    """The page a person reads before the first start: what this is, what it needs, how to begin and what is in it.
+    Written in English, the shared system language, from the copy itself, so it never names more than the copy holds."""
+    module_of = {p: name for name, files in spec['module_files'].items() for p in files}
+    module = lambda skill: module_of.get('.claude/skills/%s/SKILL.md' % skill, 'core')
+    cell = lambda s: s.replace('|', '\\|')
+    repository = spec.get('repository')
+    lines = [GUIDE_MARK, '# %s' % (spec.get('title') or 'Blank brain'), '',
+             'A knowledge bank for one owner, kept as Markdown notes in a folder under Git and worked by an AI agent. This copy '
+             'holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or '
+             'settings; they come when the owner sets it up.', '',
+             'Version %s.' % version, '']
+    if repository:
+        # One text to paste into an agent that can run commands; it fetches the brain itself, so nothing is downloaded by hand.
+        lines += ['## Install', '',
+                  'Paste this into the Code tab of Claude Desktop, or into another AI agent that can run commands on your computer:', '',
+                  '```text',
+                  'Install the knowledge bank from %s for me:' % repository,
+                  '1. Check that Git and Python 3.9 or later are installed, and tell me how to install what is missing.',
+                  '2. Ask me where the new bank is to live, suggest a folder in my home folder, and clone the repository there.',
+                  '3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.',
+                  '4. When it is done, tell me to open that folder for all later work with the bank.',
+                  '```', '',
+                  'The bank is set up on your computer and stays there. The clone keeps this repository as `upstream`, '
+                  'where new versions come from; nothing is pushed to it.', '']
+    lines += [
+             '## What it needs', '',
+             '- An AI coding agent that reads `AGENTS.md` or `CLAUDE.md` and the skills in `.claude/skills/`.',
+             '- Git.',
+             '- Python 3.9 or later with the package PyYAML: `python3 -m pip install --user -r .scripts/requirements.txt` '
+             '(where `python3` does not exist, as on many Windows machines, use `python` or `py`).',
+             '- For PDF sources with a page check and for the full check: a Python 3.12, from which the agent builds local '
+             'environments in a hidden folder on the owner\'s yes. Without them the bank works for notes, text sources and '
+             'their statements.',
+             '- A Markdown reader such as Obsidian is useful for reading and overview. It is not required.', '',
+             '## First start', '',
+             '1. Put the folder where the bank is to live, and give it the name the bank is to have.',
+             '2. Open the folder with the agent and ask it to set up the bank. `AGENTS.md` sends it to the skill `set-up-bank`, '
+             'which asks for the owner\'s name and the content language, makes the folders and the owner\'s pages and makes the '
+             'first commit.',
+             '3. Setup replaces this page with the bank\'s own front page.', '',
+             'Everything in a bank is treated as confidential. Nothing is pushed or shared unless the owner asks.', '',
+             '## Skills', '',
+             'The agent picks the skill from the task; `00-System/Workflows.md` says which. The column Part says whether a '
+             'skill is in the core or in a module.', '',
+             '| Skill | Part | What it does and when |', '| --- | --- | --- |']
+    lines += ['| `%s` | %s | %s |' % (name, module(name), cell(text)) for name, text in skill_rows(dest)]
+    lines += ['', '## Modules', '',
+              'The core is setup, sources, statements, opinions, projects, logs and the check. The modules below are the parts '
+              'a bank can live without. All of them are in this copy; the tests, the type registry and the locale files are '
+              'shared, so removing a module takes more than deleting its files.', '',
+              '| Module | What | Files |', '| --- | --- | --- |']
+    lines += ['| %s | %s | %d |' % (name, cell(spec['modules'][name]['about']), len(files)) for name, files in spec['module_files'].items()]
+    lines += ['', '## Licence', '', 'MIT; see `LICENSE`. The copy may be used, changed and passed on.', '']
+    return '\n'.join(lines)
+
+
+def manifest(dest):
+    """One SHA-256 over every file in an export: its sorted paths and their SHA-256. The same export gives the same value,
+    so a folder can be compared with the value written in the bank's log when it was made."""
+    import hashlib
+    dest = Path(dest)
+    lines = ['%s  %s' % (hashlib.sha256(p.read_bytes()).hexdigest(), p.relative_to(dest).as_posix())
+             for p in sorted(dest.rglob('*')) if p.is_file()]
+    return hashlib.sha256('\n'.join(lines).encode('utf-8')).hexdigest()
+
+
+def empty_tables(text):
+    """The text without the rows of its Markdown tables; the header and its rule stay."""
+    out, in_table = [], False
+    for line in text.split('\n'):
+        if re.fullmatch(r'\|(?: *:?-+:? *\|)+ *', line):
+            in_table = True
+        elif in_table and line.startswith('|'):
+            continue
+        elif not line.startswith('|'):
+            in_table = False
+        out.append(line)
+    return '\n'.join(out)
+
+
+# Rule notes whose tables fill up with the bank's own note titles; the copy keeps the page and the empty table.
+EMPTIED = ('00-System/Relation proposals.md',)
+
+
+def rendered(dest, source, shown):
+    """Render the system text in the copy from the source locale to the shown one, and return per file the checksum of
+    the shown text and the places of its names as key paths (render_locale.record). Setup puts the names back in the new
+    bank's locale from the places, so the copy carries no text in the source language. Every file is checked:
+    putting the source names back must give the original exactly, or the export stops.
+    Why: rendering back from English by words is not safe, since English names such as `text` are also ordinary words."""
+    import render_locale
+    out = {}
+    for p in render_locale.system_files(dest) + render_locale.script_files(dest):
+        original = p.read_text(encoding='utf-8')
+        text, places = render_locale.record(dest, source, shown, original, python=p.suffix == '.py')
+        rel = p.relative_to(dest).as_posix()
+        if render_locale.replay(dest, text, places, source, shown) != original:
+            raise ExportError('the names in %s cannot be put back exactly; the export would lose text' % rel)
+        if places:
+            p.write_text(text, encoding='utf-8')
+            out[rel] = {'sha256': hashlib.sha256(text.encode('utf-8')).hexdigest(), 'places': places}
+    return out
+
+
+def export(root, dest, date=None, working_tree=True):
+    root, dest = Path(root).resolve(), Path(dest).resolve()
+    if dest == root or dest.is_relative_to(root):
+        raise ExportError('the destination must be outside the bank')
+    if dest.exists() and any(dest.iterdir()):
+        raise ExportError('the destination exists and is not empty')
+    files, spec = selection(root, working_tree)
+    date = date or datetime.date.today().isoformat()
+    for rel in files:
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if rel.startswith('00-System/') and rel.endswith('.md'):
+            text = strip_front_matter((root / rel).read_text(encoding='utf-8'), set(spec['strip_front_matter']))
+            if rel in EMPTIED:
+                text = empty_tables(text)
+            target.write_text(neutral_head(text, target.stem, date), encoding='utf-8')
+        else:
+            shutil.copy2(root / rel, target)
+        text = target.read_text(encoding='utf-8')
+        if strip_references(text) != text:
+            target.write_text(strip_references(text), encoding='utf-8')
+    # The bank's name is the new owner's; setup puts the bank folder's name in the title.
+    for rel in TITLED:
+        retitle(dest / rel, BLANK_TITLE)
+    # Sentences that only the excluded scripts write go with them.
+    dropped = unused_texts(root, files, spec)
+    for p in sorted((dest / bank_schema.LOCALES).glob('*.json')):
+        loc = json.loads(p.read_text(encoding='utf-8'))
+        loc['texts'] = {k: v for k, v in loc.get('texts', {}).items() if k not in dropped}
+        p.write_text(json.dumps(loc, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    copied_list = json.loads((dest / LIST).read_text(encoding='utf-8'))
+    copied_list['common_names'] = []  # a new bank names its own common words
+    copied_list['repository'] = ''  # a new bank publishes, if ever, from its own repository
+    (dest / LIST).write_text(json.dumps(copied_list, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    types = json.loads((dest / bank_schema.TYPES).read_text(encoding='utf-8'))
+    types['domains'] = []
+    types['renamed'] = {}
+    types['relation_families']['reason_required_from'] = date  # the rule applies in a new bank from its start
+    types['rule_start'] = {k: date for k in types.get('rule_start', {})}
+    (dest / bank_schema.TYPES).write_text(json.dumps(types, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    source = bank_schema.schema_locale(root)
+    meta = {'source_locale': source, 'exported': date}
+    if spec.get('repository'):
+        meta['repository'] = spec['repository']  # setup keeps a clone's origin as upstream when it is this repository
+    if source != bank_schema.DEFAULT_LOCALE and bank_schema.DEFAULT_LOCALE in bank_schema.available_locales(dest):
+        # Shown in English; setup puts the names back from their places, because rendering back from English is not safe
+        # (English names such as `text` or `topic` are also ordinary words).
+        import render_locale
+        import setup_bank
+        meta['rendered'] = rendered(dest, source, bank_schema.DEFAULT_LOCALE)
+        setup_bank.arrange_templates(dest, bank_schema.DEFAULT_LOCALE)
+        meta['shown_locale'] = bank_schema.DEFAULT_LOCALE
+    # A licence, and one version over what was copied, so a receiver of two exports can tell them apart. The version is
+    # the date and a checksum of the copy before these three files; the commit stays in the bank's log.
+    (dest / 'LICENSE').write_text(MIT % dict(year=date[:4], holder=spec.get('licence_holder') or 'The contributors'), encoding='utf-8')
+    meta['version'] = '%s.%s' % (date, manifest(dest)[:8])
+    meta['modules'] = {name: len(files) for name, files in spec['module_files'].items()}
+    # export.json keeps the order setup and the tests know: the places of the names last.
+    meta = {k: meta[k] for k in sorted(meta, key=lambda k: k == 'rendered')}
+    (dest / '00-System/export.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    (dest / 'README.md').write_text(guide(dest, spec, meta['version']), encoding='utf-8')
+    finds = scan(dest, traces(root), [spec.get('repository')])
+    name_finds = scan_names(dest, content_names(root), set(spec.get('common_names', [])))
+    r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', 'HEAD'], cwd=root, capture_output=True, text=True)
+    head = r.stdout.strip() if r.returncode == 0 else 'no commit'  # a new bank before its first commit
+    return {'dest': str(dest), 'files': sum(p.is_file() for p in dest.rglob('*')), 'source_locale': meta['source_locale'], 'excluded': spec['exclude'],
+            'excluded_files': spec['excluded_files'], 'texts_dropped': len(dropped),
+            'version': meta['version'], 'modules': meta['modules'],
+            # For the bank's own log, never for the copy: the commit the export was made from and one checksum over the copy.
+            'commit': head + (' with uncommitted changes' if uncommitted(root, files) else ''), 'manifest_sha256': manifest(dest),
+            'finds': finds, 'name_finds': name_finds}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--dest', type=Path, help='a new or empty folder outside the bank')
+    ap.add_argument('--root', type=Path, default=ROOT)
+    ap.add_argument('--working-tree', action='store_true',
+                    help='copy the files as they are on disk, also with uncommitted changes; for trials and tests, never for an export to hand over')
+    ap.add_argument('--manifest', type=Path, metavar='FOLDER', help='print the checksum of an export folder, to compare with the log, and stop')
+    a = ap.parse_args()
+    if a.manifest:
+        print(json.dumps({'folder': str(a.manifest), 'manifest_sha256': manifest(a.manifest)}, indent=1))
+        return
+    if not a.dest:
+        ap.error('--dest is required')
+    try:
+        out = export(a.root, a.dest, working_tree=a.working_tree)
+    except ExportError as e:
+        print(json.dumps({'error': str(e)}, ensure_ascii=False, indent=1))
+        sys.exit(1)
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    sys.exit(1 if out['finds'] or out['name_finds'] else 0)
+
+
+if __name__ == '__main__':
+    main()

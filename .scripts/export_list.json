@@ -1,0 +1,129 @@
+{
+ "about": "What export_bank.py copies: the system layer, never content, settings or the bank's own pages. Entries are globs over git-tracked files; the template sets in the bank's templates folder are added by the script. `include` is everything that is copied. `modules` names the parts of it a bank can live without; what no module names is the core. Every module is copied today: the tests, the type registry and the locale files are shared, so a module cannot yet be left out by removing its lines. `licence_holder` is the name in the copy's LICENSE and must say nothing about the owner.",
+ "title": "Brainception",
+ "repository": "",
+ "include": [
+  ".scripts/*.py",
+  ".scripts/requirements*.txt",
+  ".scripts/export_list.json",
+  ".claude/skills/*/SKILL.md",
+  ".claude/skills/*/references/*",
+  ".githooks/pre-commit",
+  "AGENTS.md",
+  "CLAUDE.md",
+  ".gitignore",
+  ".gitattributes",
+  "00-System/types.json",
+  "00-System/schema/*.json",
+  "00-System/Agent instructions.md",
+  "00-System/Ontology.md",
+  "00-System/Workflows.md",
+  "00-System/Career text.md",
+  "00-System/Navigation in body text.md",
+  "00-System/PDF source text.md",
+  "00-System/Project folders.md",
+  "00-System/Relation proposals.md",
+  "00-System/Source folders.md",
+  "00-System/Theme structure.md"
+ ],
+ "modules": {
+  "pdf": {
+   "about": "PDF sources with a page check, OCR and shrinking. Needs the local docling and ocr environments (Python 3.12).",
+   "files": [
+    ".scripts/pdf_docling.py",
+    ".scripts/pdf_postprocess.py",
+    ".scripts/apply_page_check.py",
+    ".scripts/pdf_cells.py",
+    ".scripts/page_compare.py",
+    ".scripts/ocr_image.py",
+    ".scripts/ocr_model_check.py",
+    ".scripts/shrink_pdf.py",
+    ".scripts/shrink_image_text.py",
+    ".scripts/split_pages.py",
+    ".scripts/wrap_image.py",
+    ".scripts/remove_pdf_duplicates.py",
+    ".scripts/reregister_reading.py",
+    ".scripts/source_tables.py",
+    ".scripts/requirements-docling.txt",
+    ".scripts/requirements-ocr.txt",
+    ".scripts/requirements-pdf.txt",
+    "00-System/PDF source text.md",
+    ".claude/skills/ocr-image/*",
+    ".claude/skills/shrink-pdf/*"
+   ]
+  },
+  "fetchers": {
+   "about": "Fetching YouTube subtitles, X posts and web pages as source material. Uses the internet.",
+   "files": [
+    ".scripts/fetch_transcript.py",
+    ".scripts/fetch_x_post.py",
+    ".scripts/fetch_webpage.py",
+    ".scripts/requirements-yt.txt",
+    ".claude/skills/fetch-transcript/*",
+    ".claude/skills/fetch-x-post/*"
+   ]
+  },
+  "career": {
+   "about": "Career notes and the career overview.",
+   "files": [
+    ".scripts/career_overview.py",
+    "00-System/Career text.md"
+   ]
+  },
+  "maintenance": {
+   "about": "Curation in batches, also at night, with source check, source coverage and the review of a night run.",
+   "files": [
+    ".scripts/check_maintenance.py",
+    ".scripts/curation_queue.py",
+    ".scripts/source_check_queue.py",
+    ".scripts/bank_status.py",
+    ".claude/skills/maintain/*",
+    ".claude/skills/review-night-run/*",
+    ".claude/skills/source-check/*",
+    ".claude/skills/source-coverage/*"
+   ]
+  },
+  "housekeeping": {
+   "about": "Merging duplicates, moving old history, the monthly clean-up and closing projects.",
+   "files": [
+    ".scripts/find_duplicates.py",
+    ".scripts/merge_notes.py",
+    ".scripts/empty_trash.py",
+    ".claude/skills/merge-duplicates/*",
+    ".claude/skills/tidy-history/*",
+    ".claude/skills/empty-trash/*",
+    ".claude/skills/close-project/*"
+   ]
+  },
+  "improvement": {
+   "about": "Going through the improvement register and recurring needs with the owner.",
+   "files": [
+    ".scripts/improvement_review.py",
+    ".claude/skills/improve-bank/*",
+    ".claude/skills/recurring-needs/*"
+   ]
+  },
+  "journal": {
+   "about": "The personal journal and the search for overlooked opinions in old conversations.",
+   "files": [
+    ".claude/skills/journal/*",
+    ".claude/skills/find-overlooked-opinions/*"
+   ]
+  },
+  "export": {
+   "about": "Passing the system on as a blank brain.",
+   "files": [
+    ".scripts/export_bank.py",
+    ".scripts/export_list.json",
+    ".claude/skills/export-bank/*"
+   ]
+  }
+ },
+ "licence_holder": "The contributors",
+ "exclude": [],
+ "common_names": [],
+ "strip_front_matter": [
+  "ai_history",
+  "history"
+ ]
+}
