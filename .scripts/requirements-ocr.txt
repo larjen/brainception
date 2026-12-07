@@ -1,4 +1,4 @@
-# The packages the ocr role needs (Python 3.12), tested on macOS. local_env.py --status checks them in the
+# The packages the ocr role needs (Python 3.12 or newer), tested on macOS with 3.12. local_env.py --status checks them in the
 # environment the role runs in: by default venv-docling, whose requirements-docling.txt includes them all.
 # Not built as an environment of its own; must not be installed on top of the Pillow<13 environment of requirements-pdf.txt.
 tesserocr==2.12.0

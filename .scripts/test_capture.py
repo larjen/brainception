@@ -276,10 +276,42 @@ class Environment(unittest.TestCase):
         self.assertEqual(set(r['package_list']), {'PyYAML', 'pypdf', 'cryptography'})
         self.assertEqual(r['ok'], not r['problems'])
 
+    def test_newer_python_warns(self):
+        # The PDF roles have a minimum, not a lock: a newer Python gives a warning, an older one a problem.
+        from unittest import mock
+        with mock.patch.object(local_env.sys, 'version_info', (3, 14, 0)):
+            r = local_env.check('docling')
+        self.assertFalse(any('Python' in p for p in r['problems']))
+        self.assertTrue(any('newer than the tested' in w for w in r['warnings']))
+        with mock.patch.object(local_env.sys, 'version_info', (3, 11, 9)):
+            r = local_env.check('docling')
+        self.assertTrue(any('Python 3.11.9 does not fit' in p for p in r['problems']))
+
+    def test_find_python_prefers_tested(self):
+        from unittest import mock
+        found = {'python3.13': ('3.13.1', '/x/3.13'), 'python3.12': ('3.12.4', '/x/3.12'), 'python3': ('3.9.6', '/x/3.9')}
+        with mock.patch.object(local_env.shutil, 'which', side_effect=lambda c: c if c in found else None), \
+             mock.patch.object(local_env, 'uv_command', return_value=None), \
+             mock.patch.object(local_env, 'probe', side_effect=lambda cmd: dict(zip(('version', 'path'), found[cmd[0]]))), \
+             mock.patch.object(local_env, 'settings', return_value=local_env.DEFAULT):
+            r = local_env.find_python('docling')
+        self.assertEqual((r['python'], r['is_tested']), ('/x/3.12', True))
+        self.assertEqual(len(r['candidates']), 2)  # 3.9 is below the minimum
+        with mock.patch.object(local_env.shutil, 'which', return_value=None), \
+             mock.patch.object(local_env, 'uv_command', return_value='/bin/uv'), \
+             mock.patch.object(local_env.subprocess, 'run', return_value=mock.Mock(returncode=1, stdout='')), \
+             mock.patch.object(local_env, 'settings', return_value=local_env.DEFAULT):
+            r = local_env.find_python('docling')
+        self.assertFalse(r['ok'])
+        self.assertIn('/bin/uv python install 3.12', r['guidance'])
+
     def test_missing_models(self):
         with tempfile.TemporaryDirectory() as tmp:
             c = Path(tmp) / 'c.json'; c.write_text(json.dumps(dict(docling_models=tmp + '/missing', ocr='rapidocr')), encoding='utf-8')
             self.assertTrue(any('docling_models' in p for p in local_env.pdf_config_problems(c)))
+            (Path(tmp) / 'models').mkdir()
+            c.write_text(json.dumps(dict(docling_models=tmp + '/models', ocr='rapidocr')), encoding='utf-8')
+            self.assertTrue(any('--fetch-models' in p for p in local_env.pdf_config_problems(c)))  # an empty folder is no models
 
 
 class ShrinkImageText(unittest.TestCase):

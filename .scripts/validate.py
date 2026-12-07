@@ -595,7 +595,7 @@ def validate(root,scope=None,changed_pdfs=None,scope_reason=None):
  if not environment['ok']:
   # Only an error when something is left unchecked: a PDF reading edition or a bound citation. A bank without either skips nothing.
   if any(isinstance(d,dict) and ((d.get('type')=='source_text' and d.get('format') in FORMATS and not d.get('snapshot_of')) or d.get('text_citations')) for d,_ in notes.values()):
-   errors.append('Environment: PDF text check skipped ('+'; '.join(environment['problems'])+'). Build the environment with the owner\'s yes: python3 .scripts/local_env.py --build docling --python <path to a Python 3.12>')
+   errors.append('Environment: PDF text check skipped ('+'; '.join(environment['problems'])+'). Build the environment with the owner\'s yes: python3 .scripts/local_env.py --find-python docling, then --build docling --python <the python found>')
  for p,(d,body) in notes.items():
   if not environment['ok']:break
   if d.get('type')=='source_text' and d.get('format') in FORMATS and not d.get('snapshot_of'):

@@ -3,7 +3,7 @@
 
 A knowledge bank for one owner, kept as Markdown notes in a folder under Git and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
 
-Version 2026-12-07.b60928e0.
+Version 2026-12-07.a3a72d2e.
 
 ## Install
 
@@ -24,7 +24,7 @@ The bank is set up on your computer and stays there. The clone keeps this reposi
 - An AI coding agent that reads `AGENTS.md` or `CLAUDE.md` and the skills in `.claude/skills/`.
 - Git.
 - Python 3.9 or later with the package PyYAML: `python3 -m pip install --user -r .scripts/requirements.txt` (where `python3` does not exist, as on many Windows machines, use `python` or `py`).
-- For PDF sources with a page check and for the full check: a Python 3.12, from which the agent builds local environments in a hidden folder on the owner's yes. Without them the bank works for notes, text sources and their statements.
+- Only for PDF sources: Python 3.12 or newer (the agent also finds one installed by uv), from which the agent builds local environments and fetches models, about 2 GB in a hidden folder, on the owner's yes. Without them the bank works for everything else, and PDF support can be added at any time.
 - A Markdown reader such as Obsidian is useful for reading and overview. It is not required.
 
 ## First start
@@ -69,7 +69,7 @@ The agent picks the skill from the task; `00-System/Workflows.md` says which. Th
 | `queue-source` | core | Put a file or URL the owner wants in the bank into the source queue 01-Inbox/Queue for later ingestion. Use when the owner sends a file or a link as a source, also without a message, or asks what is in the queue. Use ingest-source for "ingest now" or "run the queue". |
 | `recurring-needs` | improvement | Decide whether a wish, a question or a process correction from the owner is a repetition, and record it as a candidate for a new or improved skill. Use at the second independent occurrence of the same practical need, at repeated process corrections, or when the owner asks about recurring needs and possible skills. The item itself is written with log-improvement. |
 | `review-night-run` | maintenance | Review a night's maintenance on main together with the owner – report, rule check and at least three spot checks of the night's decisions against the sources – and fix or roll back only on the owner's yes. Use when the owner asks what the night run found, or wants to review a night. |
-| `set-up-bank` | core | Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer the local environments, check, log and make the first commit. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank. |
+| `set-up-bank` | core | Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer PDF support, check, log and make the first commit. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank. |
 | `shrink-pdf` | pdf | Shrink large PDF copies of online sources without changing text or page count, and record the replacement in the source note and the register of shrunk attachments. Use when the owner wants to shrink or compress PDFs, or when new PDFs take up a lot of space. |
 | `source-check` | maintenance | Check statements against the source's original, correct overstated renderings with traceability, run counterpoint and triage affected tensions. Use when the owner asks for a source check or quality assurance, asks whether a statement holds, and before a statement carries a point. Each statement is checked with the block check-statement. |
 | `source-coverage` | maintenance | Check whether an existing source's central claims, opinions, arguments and caveats are in the bank, and fill documented gaps. Use when the owner asks whether everything important has been extracted. Use source check for correctness and ingest-source for new sources. |

@@ -355,9 +355,9 @@ def guide(dest, spec, version):
              '- Git.',
              '- Python 3.9 or later with the package PyYAML: `python3 -m pip install --user -r .scripts/requirements.txt` '
              '(where `python3` does not exist, as on many Windows machines, use `python` or `py`).',
-             '- For PDF sources with a page check and for the full check: a Python 3.12, from which the agent builds local '
-             'environments in a hidden folder on the owner\'s yes. Without them the bank works for notes, text sources and '
-             'their statements.',
+             '- Only for PDF sources: Python 3.12 or newer (the agent also finds one installed by uv), from which the agent '
+             'builds local environments and fetches models, about 2 GB in a hidden folder, on the owner\'s yes. Without them '
+             'the bank works for everything else, and PDF support can be added at any time.',
              '- A Markdown reader such as Obsidian is useful for reading and overview. It is not required.', '',
              '## First start', '',
              '1. Put the folder where the bank is to live, and give it the name the bank is to have.',

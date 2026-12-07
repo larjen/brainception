@@ -1,6 +1,6 @@
 ---
 name: set-up-bank
-description: Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer the local environments, check, log and make the first commit. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank.
+description: Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer PDF support, check, log and make the first commit. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank.
 ---
 
 # Set up bank
@@ -19,7 +19,7 @@ Follow [Agent instructions](../../../00-System/Agent%20instructions.md). Talk to
 | Delivers | `bank.json`, folders, templates, the owner's person note and the bank's own pages in the content language, the link `.agents/skills`, a Git repository with the hook, a setup log and the first commit |
 | Object types | `person`, `system`, `conversation` |
 | Uses | `write-log`, `log-improvement`; afterwards `queue-source`, `opinions`, `journal` and `assign-topics` |
-| Needs the owner's yes | yes: to the summary before setup, to building environments, and to every push |
+| Needs the owner's yes | yes: to the summary before setup, to fetching PDF packages and models, and to every push |
 | Runs without the owner | no |
 
 ## 1. Check that the bank is blank
@@ -59,18 +59,33 @@ python3 .scripts/setup_bank.py --owner "<name>" --language <code>
 
 The script writes `bank.json`, creates the folders, puts the template set in place, creates the owner's person note and the bank's own pages, creates `.agents/skills`, runs `git init`, sets `core.hooksPath` to `.githooks` and writes the overviews and the navigation. It never overwrites a note or a page that exists, but it renders the system text (skills, rules, scripts, `AGENTS.md`, `CLAUDE.md`) in the bank's locale, by putting each name back at the place the export recorded: `rendered` lists those files. A rendered file that was changed after the export stops setup before the first write; show the owner the files it names. Show the owner the `written` list in short form, and any `skipped` files: they existed already and were left as they were. Tell the owner the `notes`: a bank cloned from the brain's public repository keeps that repository as `upstream`, where new versions come from, and never pushes there; where the system allows no links (Windows outside developer mode), `.agents/skills` is not made, and the skills are still in `.claude/skills/`. On `"error"`, show it and stop. The script checks the package, the template sets and the export's paths before it writes anything, and if a later step fails it removes `bank.json` again, so setup can run again once the cause is fixed.
 
-## 5. Offer the local environments
+## 5. Offer PDF support
 
-The bank's PDF work, the full validation and the test suite run in local environments in the hidden `.local/`, which is never in Git. Building them fetches packages from the internet with pip and needs Python 3.12 for the PDF reader. Explain this in two lines and ask. With the owner's yes:
+First create the local folder; it fetches nothing and needs no question:
 
 ```bash
 python3 .scripts/local_env.py --init
-python3 .scripts/local_env.py --build docling --python <path to a Python 3.12>
+```
+
+Then ask one question, and make it plain that it concerns PDF sources only: the bank can prepare PDFs, with a page check and bound citations, once packages and models are fetched from the internet (about 2 GB in the hidden `.local/`, never in Git). Everything else works without them: notes, opinions, the journal, web pages, text sources and their statements, validation and the test suite (the tests that need PDF packages are skipped). Say that a no can be changed at any time: the owner can ask for PDF support later, and the agent offers it again the first time a PDF source is to be prepared.
+Why: a download is the owner's decision, and the question must say what it is for, so a no to PDFs is not read as a no to the bank.
+
+With the owner's yes, find a Python for the PDF reader. The search fetches nothing and also finds a Python installed by uv or the Windows launcher:
+
+```bash
+python3 .scripts/local_env.py --find-python docling
+```
+
+It needs Python 3.12 or newer and prefers 3.12, the version the pinned packages were tested with; a newer one gives a warning, not a stop. If it finds none, show its `guidance`: with uv on the machine, `uv python install 3.12` fetches a Python, which is one more download and needs its own yes; otherwise the owner installs Python 3.12 and the search runs again. Then build and check:
+
+```bash
+python3 .scripts/local_env.py --build docling --python <the python found>
+python3 .scripts/local_env.py --build pdf
+python3 .scripts/local_env.py --fetch-models
 python3 .scripts/local_env.py --status
 ```
 
-Find a Python 3.12 with `command -v python3.12`; if there is none, tell the owner and go on without it. Without the environments the bank works for notes, text sources and their statements, but PDFs cannot be prepared. `validate.py` then cannot check PDF reading editions or bound citations: it reports that as an error from the first note that has one, and not before; say so.
-Why: building fetches code from outside, so the owner decides; the bank must still be usable without it.
+On a no, or if a step fails, go on without it, and repeat that PDF support can be added later. Record the answer in the setup log (step 7).
 
 ## 6. Check
 
@@ -83,7 +98,7 @@ Show every error to the owner; do not hide or explain away any. Errors in the ru
 
 ## 7. Log and commit
 
-Write a setup log with `write-log` (`python3 .scripts/traces.py new --category conversation --title "<Set up the bank> – <agent> <YYYY-MM-DD>" …`, the title in the content language) with the two questions and the owner's answers verbatim, the summary, what setup wrote, the environments and the check. Words the owner volunteered about purpose or domains go in the log as the owner's words; they are not opinions or domains until the owner confirms them later.
+Write a setup log with `write-log` (`python3 .scripts/traces.py new --category conversation --title "<Set up the bank> – <agent> <YYYY-MM-DD>" …`, the title in the content language) with the two questions and the owner's answers verbatim, the summary, what setup wrote, the answer about PDF support and the check. Words the owner volunteered about purpose or domains go in the log as the owner's words; they are not opinions or domains until the owner confirms them later.
 
 Then make the first commit. The repository is new and holds only the blank brain and what setup wrote, so every file is added: run `git status --short`, check that nothing outside the bank's own files is listed, and add the untracked files by name:
 

@@ -23,7 +23,7 @@ The recipe decides the order and the choices between the steps. The rules for ea
 
 ## 0. Before you start
 
-Run `git pull --ff-only`, and read `00-System/Ontology.md`, `00-System/Voice.md` and the [templates](../../../90-Templates/) for the types you will create. Use Python 3.9+; paths are stored with `/` and in Unicode NFC, so the vault works the same on macOS, Windows and Linux. Run `python3 .scripts/local_env.py --status` before a batch begins, and run PDF, OCR and validation programs with `python3 .scripts/local_env.py --run <role> -- .scripts/<program>.py …`. Environments and models live in the bank's hidden `.local/`. If an environment fails, stop and tell the owner what is missing; build or install nothing without permission, and do not skip the page check. Create the log and the actor file with `write-log` (conversation log).
+Run `git pull --ff-only`, and read `00-System/Ontology.md`, `00-System/Voice.md` and the [templates](../../../90-Templates/) for the types you will create. Use Python 3.9+; paths are stored with `/` and in Unicode NFC, so the vault works the same on macOS, Windows and Linux. Run `python3 .scripts/local_env.py --status` before a batch begins, and run PDF, OCR and validation programs with `python3 .scripts/local_env.py --run <role> -- .scripts/<program>.py …`. Environments and models live in the bank's hidden `.local/`. If an environment fails, stop and tell the owner what is missing; build or install nothing without permission, and do not skip the page check. If the PDF environment is missing, offer PDF support according to `prepare-source`; on a no, the PDF stays in the queue and the rest of the batch goes on. Create the log and the actor file with `write-log` (conversation log).
 
 ## 1. From the source queue
 
