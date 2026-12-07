@@ -28,12 +28,15 @@ Protected and never deleted:
 Subject notes, sources and source material are not included; maintain and merge-duplicates curate those.
 
 A deleted file is written to the register .archive/deleted.json with path, SHA-256, the commit before deletion and
-the owner's yes. It can always be restored with `git show <commit_before>:<path>`. Links and ai_history references
+the owner's yes. It can always be restored with `git show <commit_before>:<path>`. A bank without Git has no history
+to restore from: there `delete` moves the files to .archive/trash/<date>/ with the same relative path, and
+the register gives `moved_to` instead of `commit_before`, so the files can be moved back. Links and ai_history references
 to a deleted file count as resolved in validate.py, so notes need not be rewritten. Python and PyYAML only.
 """
-import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, unicodedata
+import argparse, datetime, hashlib, json, os, re, shutil, sys, unicodedata
 from pathlib import Path
 import bank_schema
+import vcs
 from bank_schema import term  # values and keys in the bank's language
 NAMES = bank_schema.names()  # folder and value names in the bank's language (bank_schema)
 FOLDER_VALUE = NAMES.folder
@@ -59,8 +62,21 @@ def nfc(s):
 
 
 def git(root, *args):
-    r = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    return vcs.output(root, *args)
+
+
+def setup_date(root):
+    """The created date on the owner's person note: when a bank without Git was set up, or None."""
+    owner_id = bank_schema.owner(root)
+    folder = root / FOLDER_VALUE('people')
+    for p in sorted(folder.glob('*.md')) if owner_id and folder.is_dir() else []:
+        d = front(p)[0]
+        if d.get('id') == owner_id:
+            try:
+                return datetime.date.fromisoformat(str(d.get('created'))[:10])
+            except ValueError:
+                return None
+    return None
 
 
 def front(p):
@@ -263,10 +279,12 @@ def status(root=ROOT, today_date=None):
     op = register(root).get('clean_ups', [])
     if not op:
         # a bank that has never been cleaned counts from its first commit, so a new bank is not overdue on day one.
-        r = subprocess.run(['git', '-C', str(root), 'log', '--max-parents=0', '--format=%cs'], capture_output=True, text=True)
-        starts = sorted(x for x in r.stdout.split() if re.fullmatch(r'\d{4}-\d{2}-\d{2}', x)) if r.returncode == 0 else []
-        in_git = subprocess.run(['git', '-C', str(root), 'rev-parse', '--is-inside-work-tree'], capture_output=True).returncode == 0
-        age = (today_date - datetime.date.fromisoformat(starts[0])).days if starts else (0 if in_git else INTERVAL)  # no Git: the age is unknown
+        in_git = vcs.repository(root)
+        r = vcs.run(root, 'log', '--max-parents=0', '--format=%cs') if in_git else None
+        starts = sorted(x for x in r.stdout.split() if re.fullmatch(r'\d{4}-\d{2}-\d{2}', x)) if r is not None and r.returncode == 0 else []
+        if not starts and not in_git and setup_date(root):
+            starts = [setup_date(root).isoformat()]  # a bank without Git counts from its setup
+        age = (today_date - datetime.date.fromisoformat(starts[0])).days if starts else (0 if in_git else INTERVAL)  # the age is unknown
         if age < INTERVAL:
             return dict(last=None, days_since=None, overdue=False, bank_age_days=age, note='The trash has never been emptied; the first clean-up is due when the bank is %d days old.' % INTERVAL)
         return dict(last=None, days_since=None, overdue=True, bank_age_days=age, note='The trash has never been emptied; run the skill empty-trash.')
@@ -286,6 +304,8 @@ def delete_value(root, path_list, yes_text, log, date_, apply=False):
     if not re.fullmatch(r'\[\[[^\[\]\n]+\]\]', log or ''):
         raise SystemExit('--log must be a wikilink to the log from write-log.')
     owner_ref, scripts, rel_, archive_rows = owner_references(root), script_text(root), relation_targets(root), archive_relations(root)
+    in_git = vcs.repository(root)
+    trash = term('.archive/trash') + '/' + date_
     areas = LOG_FOLDERS + ['00-System', FOLDER_VALUE('archive'), term('.archive/history/notes')] + REGISTER_FOLDERS
     problems_found, file_list, history_lines = [], [], []
     for rel in path_list:
@@ -301,8 +321,8 @@ def delete_value(root, path_list, yes_text, log, date_, apply=False):
             problems_found.append(f'protected ({", ".join(reasons)}): {rel}')
             continue
         # The register promises that a deleted file can be fetched from commit_before; that holds only for a file
-        # that is tracked and unchanged at HEAD.
-        dirty = git(root, 'status', '--porcelain', '--', rel)
+        # that is tracked and unchanged at HEAD. Without Git the file is moved to the trash folder instead.
+        dirty = git(root, 'status', '--porcelain', '--', rel) if in_git else None
         if dirty:
             problems_found.append(f'has untracked or uncommitted files, which Git could not give back; commit first: {rel}')
             continue
@@ -317,6 +337,13 @@ def delete_value(root, path_list, yes_text, log, date_, apply=False):
     entries = [dict(path=f.relative_to(root).as_posix(), sha256=sha(f), bytes=f.stat().st_size) for f in file_list]
     plan = dict(files=len(entries), bytes=sum(x['bytes'] for x in entries),
                 notes_without_history_line=[n.relative_to(root).as_posix() for n, _ in history_lines], apply=apply)
+    if not in_git:
+        plan['moved_to'] = trash
+        plan['note'] = ('the bank is not under Git, so nothing can be fetched back from history: the files are moved to '
+                        '%s, not deleted, and take up the same space until the owner decides otherwise' % trash)
+        clash = [rel for rel in path_list if (root / trash / rel).exists()]
+        if clash:
+            raise SystemExit('Nothing deleted: already in the trash folder: ' + ', '.join(clash))
     if not apply:
         return plan
     for note, rel in history_lines:
@@ -326,11 +353,17 @@ def delete_value(root, path_list, yes_text, log, date_, apply=False):
             note.write_text(new_item, encoding='utf-8')
     for rel in path_list:
         p = root / rel
-        shutil.rmtree(p) if p.is_dir() else p.unlink()
+        if in_git:
+            shutil.rmtree(p) if p.is_dir() else p.unlink()
+        else:
+            target = root / trash / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(p), str(target))
     reg = register(root)
+    where = dict(commit_before=commit) if in_git else dict(moved_to=trash)
     for x in entries:
-        reg['deleted'].append(dict(x, deleted=date_, commit_before=commit))
-    reg['clean_ups'].append(dict(date=date_, files=len(entries), bytes=plan['bytes'], owners_yes=yes_text, log=log, commit_before=commit))
+        reg['deleted'].append(dict(x, deleted=date_, **where))
+    reg['clean_ups'].append(dict(date=date_, files=len(entries), bytes=plan['bytes'], owners_yes=yes_text, log=log, **where))
     (root / REGISTER).parent.mkdir(parents=True, exist_ok=True)
     (root / REGISTER).write_text(json.dumps(reg, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     return plan

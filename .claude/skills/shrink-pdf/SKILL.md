@@ -16,7 +16,7 @@ The rule is in [Agent instructions](../../../00-System/Agent%20instructions.md) 
 | Delivers | a smaller PDF with the same text and page count, recorded in `00-System/curation/shrunk-attachments.json` and the source note |
 | Object types | `source` |
 | Uses | `prepare-source`, `write-log`, `log-improvement` |
-| Needs the owner's yes | no |
+| Needs the owner's yes | no; in a bank without Git, yes (the original is then not kept anywhere) |
 | Runs without the owner | no |
 
 ## Setup
@@ -41,7 +41,7 @@ Shrinking runs in the bank's `.local/venv-pdf` (`.scripts/requirements-pdf.txt`)
 6. If the source has a text note in the source's `Reading-edition.md`, carry out a new Docling raw package, page check and version-preserving publication following [prepare-source](../prepare-source/SKILL.md). Checks from before the byte change cannot be reused just by replacing a hash. The old edition is kept as history; active citations are updated by verbatim re-finding or marked for re-check.
 7. Run `python3 .scripts/validate.py --changed` (it switches to a full check itself when `00-System/curation/shrunk-attachments.json` has changed), log with the skill `write-log` and commit as a bounded change.
 
-Text, fonts, text layers and page count never change; only image streams are re-encoded. The script itself skips files that are already shrunk, files without a source note (own documents), a material that already has `processing` in its source note (a PDF split off an issue, an image wrapper), files that do not become at least 20 % and 100 kB smaller, and files where text or page count differ. It updates `path`, `sha256`, `bytes` and `processing` (with `original_sha256` and a method that mentions the JPEG downscaling when it is used) in the source note, wikilinks on renaming, and `00-System/curation/shrunk-attachments.json`. The Git history is not touched.
+Text, fonts, text layers and page count never change; only image streams are re-encoded. The script itself skips files that are already shrunk, files without a source note (own documents), a material that already has `processing` in its source note (a PDF split off an issue, an image wrapper), files that do not become at least 20 % and 100 kB smaller, and files where text or page count differ. It updates `path`, `sha256`, `bytes` and `processing` (with `original_sha256` and a method that mentions the JPEG downscaling when it is used) in the source note, wikilinks on renaming, and `00-System/curation/shrunk-attachments.json`. The Git history is not touched. In a bank without Git the original is not kept anywhere, only its hash and the source's `url`, so `--apply` there needs `--without-history`, given only after the owner has been told so and said yes.
 
 Never skip the check and never shrink an already shrunk file again: the register records only one replacement per original.
 

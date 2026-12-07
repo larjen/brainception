@@ -13,7 +13,7 @@ whose files and source notes are found, shrunk_entries() names those entries, an
 Only Python and Git.
 """
 import json
-import subprocess
+import vcs
 from pathlib import Path
 import bank_schema
 from bank_schema import term  # values and keys in the bank's language
@@ -26,7 +26,9 @@ SHRUNK = term('00-System/curation/shrunk-attachments.json')  # the one governing
 
 
 def git(root, *args):
-    r = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
+    r = vcs.run(root, *args)
+    if r is None:
+        raise RuntimeError('git ' + ' '.join(args) + ': Git is not installed')
     if r.returncode not in (0, 1):  # git grep returns 1 when nothing is found
         raise RuntimeError('git ' + ' '.join(args) + ': ' + r.stderr.strip())
     return r.stdout
@@ -36,11 +38,24 @@ def is_hidden(rel):
     return any(x.startswith('.') for x in Path(rel).parts)
 
 
+def _notes_text(root):
+    """(relative path, text) for every visible note: what git grep searches, for a bank without Git."""
+    root = Path(root)
+    for p in sorted(root.rglob('*.md')):
+        rel = p.relative_to(root).as_posix()
+        if is_hidden(rel):
+            continue
+        try:
+            yield rel, p.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+
+
 def modifications(root=ROOT, since_value=None):
     """{'changed': {path}, 'deleted': {path}}: paths relative to the root. A rename counts as deleted + changed."""
     root = Path(root)
     ref = since_value or 'HEAD'
-    if not since_value and subprocess.run(['git', '-C', str(root), 'rev-parse', '--verify', '-q', 'HEAD'], capture_output=True).returncode:
+    if not since_value and not vcs.has_commit(root):
         ref = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'  # Git's empty tree: before the first commit, everything staged is a change
     changed_paths, deleted_paths = set(), set()
     field_map = git(root, 'diff', '--name-status', '-z', '-M', ref).split('\0')
@@ -97,8 +112,8 @@ def shrunk_entries(root, ae, since_value=None):
         return None, 'a governing file changed: ' + ', '.join(sorted(governing))
     if SHRUNK in ae['deleted'] or not (root / SHRUNK).is_file():
         return None, SHRUNK + ' was deleted'
-    old = subprocess.run(['git', '-C', str(root), 'show', (since_value or 'HEAD') + ':' + SHRUNK], capture_output=True)
-    if old.returncode:
+    old = vcs.run(root, 'show', (since_value or 'HEAD') + ':' + SHRUNK, text=False)
+    if old is None or old.returncode:
         return None, SHRUNK + ' is new'
     try:
         before, after = _register(old.stdout.decode('utf-8')), _register((root / SHRUNK).read_text(encoding='utf-8'))
@@ -134,6 +149,8 @@ def referrers(root, deleted):
             patterns.append(rel)
     if not patterns:
         return set()
+    if not vcs.repository(root):
+        return {rel for rel, text in _notes_text(root) if any(m in text for m in patterns)}
     args = ['grep', '-l', '-F', '-z', '--untracked']
     for m in patterns:
         args += ['-e', m]
@@ -144,6 +161,17 @@ def ids_with(root, ids):
     """Paths of notes whose front matter line »id: <id>« matches one of ids (for the duplicate id check)."""
     if not ids:
         return {}
+    if not vcs.repository(root):
+        wanted = {'id: ' + str(i): i for i in ids}
+        wanted.update({"id: '%s'" % i: i for i in ids})
+        wanted.update({'id: "%s"' % i: i for i in ids})
+        result_out = {}
+        for rel, text in _notes_text(root):
+            for line_text in text.split('\n'):
+                i = wanted.get(line_text.rstrip())
+                if i is not None:
+                    result_out.setdefault(i, set()).add(rel)
+        return result_out
     args = ['grep', '-n', '-F', '-z', '--untracked']
     for i in ids:
         args += ['-e', 'id: ' + str(i)]

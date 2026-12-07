@@ -1,9 +1,9 @@
 <!-- blank-brain-guide: set-up-bank replaces this page with the bank's front page -->
 # Brainception
 
-A knowledge bank for one owner, kept as Markdown notes in a folder under Git and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
+A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
 
-Version 2026-12-07.a3a72d2e.
+Version 2026-12-07.79af6665.
 
 ## Install
 
@@ -11,18 +11,18 @@ Paste this into the Code tab of Claude Desktop, or into another AI agent that ca
 
 ```text
 Install the knowledge bank from https://github.com/larjen/brainception for me:
-1. Check that Git and Python 3.9 or later are installed, and tell me how to install what is missing.
-2. Ask me where the new bank is to live, suggest a folder in my home folder, and clone the repository there.
+1. Check that Python 3.9 or later is installed, and tell me how to install it if it is missing. Check also whether Git is installed; Git is optional.
+2. Ask me where the new bank is to live, and suggest a folder in my home folder. With Git, clone the repository there; without Git, download the repository as a ZIP file and unpack it there.
 3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.
 4. When it is done, tell me to open that folder for all later work with the bank.
 ```
 
-The bank is set up on your computer and stays there. The clone keeps this repository as `upstream`, where new versions come from; nothing is pushed to it.
+The bank is set up on your computer and stays there. A clone keeps this repository as `upstream`, where new versions come from; nothing is pushed to it.
 
 ## What it needs
 
 - An AI coding agent that reads `AGENTS.md` or `CLAUDE.md` and the skills in `.claude/skills/`.
-- Git.
+- Git is optional. With Git the bank keeps its history: a deleted file can be fetched back, checks cover only what changed, and the bank can be kept in a private GitHub repository if the owner wants. Without Git the bank works all the same; nightly maintenance and export need Git, and the bank can be put under Git later.
 - Python 3.9 or later with the package PyYAML: `python3 -m pip install --user -r .scripts/requirements.txt` (where `python3` does not exist, as on many Windows machines, use `python` or `py`).
 - Only for PDF sources: Python 3.12 or newer (the agent also finds one installed by uv), from which the agent builds local environments and fetches models, about 2 GB in a hidden folder, on the owner's yes. Without them the bank works for everything else, and PDF support can be added at any time.
 - A Markdown reader such as Obsidian is useful for reading and overview. It is not required.
@@ -30,7 +30,7 @@ The bank is set up on your computer and stays there. The clone keeps this reposi
 ## First start
 
 1. Put the folder where the bank is to live, and give it the name the bank is to have.
-2. Open the folder with the agent and ask it to set up the bank. `AGENTS.md` sends it to the skill `set-up-bank`, which asks for the owner's name and the content language, makes the folders and the owner's pages and makes the first commit.
+2. Open the folder with the agent and ask it to set up the bank. `AGENTS.md` sends it to the skill `set-up-bank`, which asks for the owner's name and the content language, makes the folders and the owner's pages, and with Git makes the first commit and asks whether the owner wants the bank in a private GitHub repository.
 3. Setup replaces this page with the bank's own front page.
 
 Everything in a bank is treated as confidential. Nothing is pushed or shared unless the owner asks.
@@ -48,7 +48,7 @@ The agent picks the skill from the task; `00-System/Workflows.md` says which. Th
 | `create-actor` | core | Find or create people, organisations and products following the bank's rule for who gets a note – authors, senders, publishers and organisations behind studies – without duplicates. Use when a source or a statement has a sender, author or publisher. |
 | `create-project` | core | Find or create the project when the owner starts on a piece, a sparring session, an improvement of the bank or a trial – one folder in 36-Projects with goal, next step and the owner's brief verbatim. Use at "I want to write about …", "let's spar about …" and before the first project log. |
 | `create-source-note` | core | Create the source folder and source note for a new source – original unchanged in the source material folder with origin, file name, url_basis, shrinking and short source form – with create_source_note.py. Use in ingest-source after find-existing-source and before prepare-source. |
-| `empty-trash` | housekeeping | Monthly deletion of clutter – old logs, completed plans, archived projects, old archive folders and unused registers – after the owner's yes to a concrete list, recorded and recoverable from Git. Use when the owner wants to empty the trash, or when the clean-up is due. |
+| `empty-trash` | housekeeping | Monthly deletion of clutter – old logs, completed plans, archived projects, old archive folders and unused registers – after the owner's yes to a concrete list, recorded and recoverable from Git, or moved to the trash folder in a bank without Git. Use when the owner wants to empty the trash, or when the clean-up is due. |
 | `export-bank` | export | Export the bank's skills, rules, scripts, schema and templates as a blank brain for a new owner – only the system layer, never content, settings or the owner's traces – with export_bank.py into a new folder outside the bank. Use when the owner wants to share the brain, give a new user a blank brain or make a new export after improvements. |
 | `extract-statements` | core | Extract the central statements from a source that has been read – claims, findings, first principles, opinions and advice – with object type, sender, scope, source check and bound citation. Use in ingest-source, source-check and source-coverage when a statement is created or gets a new source. |
 | `fetch-transcript` | fetchers | Fetch YouTube subtitles without rewriting for sources without an original and save them as material, after checking whether the bank already has them. Use when the owner wants to fetch transcripts, when a YouTube source lacks an original before a source check, or when a video is ingested. |
@@ -69,7 +69,7 @@ The agent picks the skill from the task; `00-System/Workflows.md` says which. Th
 | `queue-source` | core | Put a file or URL the owner wants in the bank into the source queue 01-Inbox/Queue for later ingestion. Use when the owner sends a file or a link as a source, also without a message, or asks what is in the queue. Use ingest-source for "ingest now" or "run the queue". |
 | `recurring-needs` | improvement | Decide whether a wish, a question or a process correction from the owner is a repetition, and record it as a candidate for a new or improved skill. Use at the second independent occurrence of the same practical need, at repeated process corrections, or when the owner asks about recurring needs and possible skills. The item itself is written with log-improvement. |
 | `review-night-run` | maintenance | Review a night's maintenance on main together with the owner – report, rule check and at least three spot checks of the night's decisions against the sources – and fix or roll back only on the owner's yes. Use when the owner asks what the night run found, or wants to review a night. |
-| `set-up-bank` | core | Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer PDF support, check, log and make the first commit. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank. |
+| `set-up-bank` | core | Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer PDF support, check and log, and with Git make the first commit and offer a private GitHub repository. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank. |
 | `shrink-pdf` | pdf | Shrink large PDF copies of online sources without changing text or page count, and record the replacement in the source note and the register of shrunk attachments. Use when the owner wants to shrink or compress PDFs, or when new PDFs take up a lot of space. |
 | `source-check` | maintenance | Check statements against the source's original, correct overstated renderings with traceability, run counterpoint and triage affected tensions. Use when the owner asks for a source check or quality assurance, asks whether a statement holds, and before a statement carries a point. Each statement is checked with the block check-statement. |
 | `source-coverage` | maintenance | Check whether an existing source's central claims, opinions, arguments and caveats are in the bank, and fill documented gaps. Use when the owner asks whether everything important has been extracted. Use source check for correctness and ingest-source for new sources. |
@@ -83,7 +83,7 @@ The core is setup, sources, statements, opinions, projects, logs and the check. 
 
 | Module | What | Files |
 | --- | --- | --- |
-| pdf | PDF sources with a page check, OCR and shrinking. Needs the local docling and ocr environments (Python 3.12). | 22 |
+| pdf | PDF sources with a page check, OCR and shrinking. Needs the local docling and ocr environments (Python 3.12 or newer). | 22 |
 | fetchers | Fetching YouTube subtitles, X posts and web pages as source material. Uses the internet. | 6 |
 | career | Career notes and the career overview. | 2 |
 | maintenance | Curation in batches, also at night, with source check, source coverage and the review of a night run. | 9 |

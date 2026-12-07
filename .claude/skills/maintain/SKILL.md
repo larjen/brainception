@@ -42,7 +42,7 @@ Answer briefly in five parts, in the same order as the script:
 
 ## 0. Where, and when to stop
 
-Work on `main` in the bank's main folder, both at night and in a conversation.
+Work on `main` in the bank's main folder, both at night and in a conversation. Nightly maintenance needs Git: the night is measured, checked and rolled back commit by commit. In a bank without Git (`python3 .scripts/vcs.py`), maintenance runs only in a conversation with the owner, the Git steps below are skipped, and a batch that fails validation is reported to the owner instead of rolled back.
 
 1. `git status --porcelain` must be empty. If it is not, another agent or the owner may be working in the bank: stop without changes, and write it in the report. Never clean up unknown changes.
 2. `git pull --ff-only`, if there is a remote. At night, note the start commit now (`git rev-parse HEAD`); the check in step 5 measures the night from it. Commit in small batches, one standard at a time, and run `git status` before each commit. If files turn up that the night did not make, stop after the current batch.

@@ -80,7 +80,7 @@ Interview: one relevant question at a time, verbatim answer kept apart from inte
 
 Run `python3 .scripts/validate.py --changed` after a task: it checks only the notes that the changes in the working copy can affect, and their neighbours, and switches to a full check by itself when the type registry, the curation registers in `00-System/curation/`, the deletion registry or a program has changed. One register is read more closely: when `skrumpede-bilag.json` is the only such file changed, and only entries were added or changed, the check covers those entries' files and the notes that name them, and the result's `scope_reason` says so. Without a flag the whole bank is checked; that is run before push and after larger curations (Agent instructions point 9). `navigation.py --changed --apply` likewise regenerates only the affected notes' navigation, and `python3 .scripts/refresh.py` runs it together with the three overview programs in one command.
 
-Fetch the Git state before changes, reread notes, validate and commit. If a commit changes a script in `.scripts/`, run the whole test suite with `python3 .scripts/run_tests.py` first, and do not commit with a red test. The hook `.githooks/pre-commit` enforces this mechanically: it runs the test suite when a commit touches `.scripts/`, and stops the commit on a red test. It is activated in a new checkout with `git config core.hooksPath .githooks`, and `--no-verify` is not used. If a task that is split into several parts or orders continues, read the newest logs about the task and `git log` for its commits before taking a new sample or batch, so completed work is not restarted. On a rejected push, fetch and reconcile the changes; no force-push or automatic conflict resolution in own words/opinions.
+Fetch the Git state before changes, reread notes, validate and commit. If a commit changes a script in `.scripts/`, run the whole test suite with `python3 .scripts/run_tests.py` first, and do not commit with a red test. The hook `.githooks/pre-commit` enforces this mechanically: it runs the test suite when a commit touches `.scripts/`, and stops the commit on a red test. It is activated in a new checkout with `git config core.hooksPath .githooks`, and `--no-verify` is not used. A bank without Git has no hook and no commits: there the test suite is run after every change to a script, and a red test is fixed before the task ends. If a task that is split into several parts or orders continues, read the newest logs about the task and `git log` for its commits before taking a new sample or batch, so completed work is not restarted. On a rejected push, fetch and reconcile the changes; no force-push or automatic conflict resolution in own words/opinions.
 Why: rereading the logs and commits first prevents completed work from being restarted.
 
 When another agent or a subagent has changed a script for you, read the diff of every such script (`git diff -- <script>`) before you commit it; the diff statistics and a green test suite are not enough. The test `test_duplicate_definitions.py` refuses a script that defines the same top-level function or class twice.
@@ -98,7 +98,7 @@ Use `.scripts/shrink_pdf.py`, which carries out points 1–4 and works the same 
 2. Replace the file only if it becomes at least 20 % and 100 kB smaller, and if extracted text and page count are identical to the original. Files that do not become smaller are not touched. Pages with re-encoded images also require a passed local OCR comparison before and after (`.scripts/shrink_image_text.py`), so image text is not degraded before it has been read.
 3. Update `path`, `sha256` and `bytes` in the material, and record `processing` with method, date, text check, original path, SHA-256 and size. Correct the note text if it says the copy is unchanged.
 4. Add the file to `00-System/curation/shrunk-attachments.json`. The list links the copy to its original, so the copy is checked against its new hash and is not shrunk again.
-5. Git history is not rewritten; the originals still exist there.
+5. Git history is not rewritten; the originals still exist there. A bank without Git keeps no copy of the original, only its hash and the `url`, so `shrink-pdf` runs there only on the owner's yes after being told so.
 
 Own words, opinions and the owner's own documents are not shrunk without a separate agreement.
 
@@ -124,7 +124,7 @@ Duplicated notes are merged following the skill [merge-duplicates](../.claude/sk
 
 ## Hidden archive
 
-`.archive/` in the vault's root holds administrative archives, so they are not part of Obsidian's ordinary view. The files are kept in Git.
+`.archive/` in the vault's root holds administrative archives, so they are not part of Obsidian's ordinary view. The files are kept in Git. In a bank without Git, `.archive/trash/` holds what `empty-trash` would otherwise have deleted.
 Why: administrative archives should stay out of Obsidian's ordinary view.
 
 PDFs, transcripts and other source material that active notes use are in the source's folder under `10-Sources/` according to [[Source folders]]. Do not create active wikilinks to `.archive/`, as Obsidian normally does not index hidden folders. Read the archive via the file system when needed. Do not move own words, opinions or subject notes to the archive without a concrete purpose.

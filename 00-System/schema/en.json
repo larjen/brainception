@@ -398,6 +398,7 @@
   ".archive/history/curation": ".archive/history/curation",
   ".archive/history/notes": ".archive/history/notes",
   ".archive/history/notes/": ".archive/history/notes/",
+  ".archive/trash": ".archive/trash",
   ".local": ".local",
   ".local/work": ".local/work",
   ".local/work/fetched": ".local/work/fetched",

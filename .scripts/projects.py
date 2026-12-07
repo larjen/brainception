@@ -38,7 +38,7 @@ rebuilt navigation is outside this: if it fails, the rename stands and `navigati
 Changing the type registry makes the next `validate.py --changed` a full run.
 Every command that changes a project rebuilds the project overview. Python and PyYAML only.
 """
-import argparse, datetime, json, re, subprocess, sys
+import argparse, datetime, json, re, sys
 from pathlib import Path
 import bank_schema
 from bank_schema import term  # values and keys in the bank's language
@@ -92,12 +92,13 @@ def set_fields(path, field_map, section_text=None, date_text=None):
 
 
 def git(root, *args):
-    r = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
-    return r.returncode == 0
+    import vcs
+    r = vcs.run(root, *args)
+    return r is not None and r.returncode == 0
 
 
 def move(root, src, dst):
-    """git mv when the file is tracked; otherwise a plain move."""
+    """git mv when the file is tracked; otherwise, also without Git, a plain move."""
     dst.parent.mkdir(parents=True, exist_ok=True)
     if not git(root, 'mv', str(src.relative_to(root)), str(dst.relative_to(root))):
         src.rename(dst)

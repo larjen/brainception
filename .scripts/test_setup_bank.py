@@ -307,6 +307,28 @@ class SetupBank(unittest.TestCase):
         self.assertTrue(any('.agents/skills' in n for n in out['notes']))
         self.assertEqual(self.validate_errors(), [])
 
+    def test_without_git_the_bank_is_set_up_and_validates(self):
+        # Git is an option. Without the git command on PATH, setup writes the bank without a repository and
+        # says so, a remote is refused before anything is written, and validation checks the whole bank.
+        empty = Path(self.tmp.name) / 'bin'; empty.mkdir()  # Python is started by its full path, so PATH may be empty
+        env = dict(testbank.without_test_locale(), PATH=str(empty))
+        run = lambda script, *args: subprocess.run([sys.executable, str(self.root / '.scripts' / script), *args],
+                                                   cwd=self.root, capture_output=True, text=True, env=env)
+        r = run('setup_bank.py', '--root', str(self.root), '--owner', 'Owner', '--language', 'en', '--remote', 'https://example.invalid/b.git')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('Git is not installed', r.stdout)
+        self.assertFalse((self.root / '00-System/bank.json').exists())
+        r = run('setup_bank.py', '--root', str(self.root), '--owner', 'Owner', '--language', 'en')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        out = json.loads(r.stdout)
+        self.assertFalse(out['git'])
+        self.assertTrue(any('Git is not installed' in n for n in out['notes']))
+        self.assertFalse((self.root / '.git').exists())
+        r = run('validate.py', '--changed')
+        result = json.loads(r.stdout[r.stdout.index('{'):])
+        self.assertEqual(result['scope_reason'], 'the bank is not under Git')
+        self.assertEqual([e for e in result['errors'] if not e.startswith('Environment:')], [])
+
     def test_never_overwrites_a_file(self):
         (self.root / 'README.md').write_text('# Mine\n', encoding='utf-8')
         out = self.setup_ok('--owner', 'Owner', '--language', 'da')

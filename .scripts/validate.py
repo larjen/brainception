@@ -789,9 +789,10 @@ def validate(root,scope=None,changed_pdfs=None,scope_reason=None):
 def scope_with_reason(root,since_value=None):
  """(affected notes, changed PDFs, why): notes and PDFs are None when the whole bank must be checked."""
  from scope_check import modifications,full_required,referrers,shrunk_entries,SHRUNK
- import subprocess
- # A repository without a commit yet (a bank being set up) has nothing to compare with: check the whole bank.
- if not since_value and subprocess.run(['git','rev-parse','--verify','-q','HEAD'],cwd=root,capture_output=True).returncode:return None,None,'the repository has no commit yet'
+ import vcs
+ # Without Git nothing says what changed, and a repository without a commit yet (a bank being set up) has nothing to compare with: check the whole bank.
+ if not vcs.repository(root):return None,None,'the bank is not under Git'
+ if not since_value and not vcs.has_commit(root):return None,None,'the repository has no commit yet'
  ae=modifications(root,since_value);entries=[];reason='the changes since '+(since_value or 'HEAD')
  if full_required(ae):
   # One governing file can be scoped: the register of shrunk attachments, when only entries were added or changed.

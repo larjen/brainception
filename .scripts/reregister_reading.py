@@ -38,7 +38,8 @@ The old remark is kept in the manifest's entry. The command refuses, and writes 
 
 The comparison needs pypdfium2 (the docling role in local_env.py).
 """
-import argparse, hashlib, json, re, subprocess, sys
+import argparse, hashlib, json, re, sys
+import vcs
 from pathlib import Path
 import bank_schema
 from bank_schema import term, own_term  # values and keys in the bank's language; own_term for .local/
@@ -78,8 +79,8 @@ def split(text):
     return yaml.safe_load(fm) or {}, body
 
 def git(root, *args):
-    r = subprocess.run(['git', '-c', 'core.quotepath=false', *args], cwd=root, capture_output=True, text=True)
-    return r.returncode, r.stdout
+    r = vcs.run(root, '-c', 'core.quotepath=false', *args)
+    return (r.returncode, r.stdout) if r is not None else (127, '')
 
 def source_note(root, reads):
     """The source note is the main note in the reading edition's folder."""
@@ -98,6 +99,9 @@ def registered(root, reads):
 
 def checks_against_git(root, reads):
     rel = reads.relative_to(root).as_posix()
+    if not vcs.repository(root):
+        # the control keeps its promise; without a committed version nothing shows that only metadata changed.
+        raise ValueError('re-registration needs Git: without a committed earlier version nothing shows that only metadata changed; run the PDF check again instead')
     code, old_text = git(root, 'show', f'HEAD:{rel}')
     if code != 0: raise ValueError('the reading edition is not in HEAD; re-registration needs a known earlier version')
     gd, gb = split(old_text); nd, nb = split(reads.read_text(encoding='utf-8'))
@@ -136,8 +140,8 @@ def reregister(root, reads, date_text, actor, number_map):
 def same_as_head(root, path):
     """True when the file on disk is byte for byte the one in Git's HEAD."""
     rel = Path(path).relative_to(root).as_posix()
-    r = subprocess.run(['git', 'show', f'HEAD:{rel}'], cwd=root, capture_output=True)
-    return r.returncode == 0 and r.stdout == Path(path).read_bytes()
+    r = vcs.run(root, 'show', f'HEAD:{rel}', text=False)
+    return r is not None and r.returncode == 0 and r.stdout == Path(path).read_bytes()
 
 def replace_citation_hash(root, reading_id, field, old, new):
     """Replace one version hash in the text citations that point to the reading edition. Returns the number replaced."""

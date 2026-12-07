@@ -398,6 +398,7 @@
   ".archive/history/curation": ".archive/historik/kuratering",
   ".archive/history/notes": ".archive/historik/noter",
   ".archive/history/notes/": ".archive/historik/noter/",
+  ".archive/trash": ".archive/papirkurv",
   ".local": ".lokal",
   ".local/work": ".lokal/arbejde",
   ".local/work/fetched": ".lokal/arbejde/hentet",

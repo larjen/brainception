@@ -16,9 +16,10 @@ delivers it. Setup turns it into one owner's bank in one content language:
    recurring needs, journal, domains, system decisions) in the content language; a new bank starts without domains,
    and purpose and voice are written later with the owner;
 5. creates the link .agents/skills -> ../.claude/skills (skipped with a note where the system allows no links, as
-   Windows outside developer mode), runs git init when there is no repository, sets core.hooksPath to .githooks,
-   renames origin to upstream when it is the public repository named in export.json (a bank cloned from it), and adds
-   the remote as origin when one is given;
+   Windows outside developer mode); when Git is installed, it runs git init when there is no repository, sets
+   core.hooksPath to .githooks, renames origin to upstream when it is the public repository named in export.json (a
+   bank cloned from it), and adds the remote as origin when one is given. Git is an option: without it the
+   bank is set up all the same, without history, and `git` in the result is false;
 6. writes the generated overviews and the navigation; an overview whose script the export left out is skipped.
 
 It never overwrites a note or a page that exists, and it refuses a bank that is already set up. The one exception is the
@@ -28,7 +29,8 @@ setup stops before the first write and names it; restore the file from the expor
 export is shown in.
 Everything that can be checked is checked before the first write: PyYAML and the modules setup uses, the template sets and the
 paths in export.json. If setup still fails after bank.json is written, bank.json is removed again, so setup can run again.
-It does not commit, push or build the local environments; the skill set-up-bank does that with the owner.
+It does not commit, push, create a GitHub repository or build the local environments; the skill set-up-bank does that
+with the owner.
 Why: setup must be safe to run in the wrong folder, and only the owner decides what leaves the machine.
 
   python3 .scripts/setup_bank.py --owner "Name" --language en [--remote URL] [--root PATH] [--date YYYY-MM-DD]
@@ -46,6 +48,7 @@ import unicodedata
 from pathlib import Path
 
 import bank_schema
+import vcs
 
 SYSTEM_ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = ('.scripts', '.claude/skills', bank_schema.TYPES, bank_schema.LOCALES, 'AGENTS.md')
@@ -146,7 +149,10 @@ def write_new(path, text, written, skipped, root):
 
 
 def git(root, *args):
-    return subprocess.run(['git', *args], cwd=root, capture_output=True, text=True)
+    r = vcs.run(root, *args)
+    if r is None:
+        raise SetupError('git %s: Git is not installed' % ' '.join(args))
+    return r
 
 
 def setup(root, owner_name, language, remote=None, date=None, generators=True):
@@ -162,6 +168,8 @@ def setup(root, owner_name, language, remote=None, date=None, generators=True):
         raise SetupError('the language must be a two- or three-letter code such as da or en')
     if not owner_name or any(c in FILE_CHARS for c in owner_name):
         raise SetupError('the owner\'s name must be non-empty and usable as a file name')
+    if remote and not vcs.installed():
+        raise SetupError('a remote needs Git, and Git is not installed; set the bank up without --remote, or install Git first')
     own = schema_for(root, language)
     export = root / '00-System/export.json'
     meta = json.loads(export.read_text(encoding='utf-8')) if export.exists() else {}
@@ -265,24 +273,29 @@ def _write(root, owner_name, owner_id, own, remote, date, generators, export, me
             # agents that look for skills in .agents/ miss them.
             notes.append('the link .agents/skills -> ../.claude/skills was not made (%s); agents that read .agents/ '
                          'find the skills in .claude/skills/' % e.strerror)
-    if not (root / '.git').exists():
+    with_git = vcs.installed()
+    if not with_git:
+        notes.append('Git is not installed, so the bank has no history: it works all the same, but a deleted file cannot '
+                     'be fetched back from Git, checks cover the whole bank, and nightly maintenance and export need Git; '
+                     'the bank can be put under Git later')
+    if with_git and not (root / '.git').exists():
         r = git(root, 'init', '-q', '-b', 'main')
         if r.returncode:
             raise SetupError('git init failed: ' + r.stderr.strip())
-    if (root / '.githooks').is_dir():
+    if with_git and (root / '.githooks').is_dir():
         r = git(root, 'config', 'core.hooksPath', '.githooks')
         if r.returncode:
             raise SetupError('git config core.hooksPath failed: ' + r.stderr.strip())
     # A bank cloned from the brain's public repository: that repository is where updates come from, never where the
     # owner's notes go, so it is kept as upstream and origin is left for the owner's own remote.
-    origin = git(root, 'remote', 'get-url', 'origin')
-    if meta.get('repository') and not origin.returncode and same_repository(origin.stdout.strip(), meta['repository']):
+    origin = git(root, 'remote', 'get-url', 'origin') if with_git else None
+    if origin is not None and meta.get('repository') and not origin.returncode and same_repository(origin.stdout.strip(), meta['repository']):
         r = git(root, 'remote', 'rename', 'origin', 'upstream')
         if r.returncode:
             raise SetupError('git remote rename failed: ' + r.stderr.strip())
         notes.append('origin pointed to the public brain %s; it is now upstream, and nothing is pushed there'
                      % meta['repository'])
-    if remote and git(root, 'remote', 'get-url', 'origin').returncode:
+    if with_git and remote and git(root, 'remote', 'get-url', 'origin').returncode:
         r = git(root, 'remote', 'add', 'origin', remote)
         if r.returncode:
             raise SetupError('git remote add failed: ' + r.stderr.strip())
@@ -299,7 +312,7 @@ def _write(root, owner_name, owner_id, own, remote, date, generators, export, me
             ran.append(' '.join(cmd))
     return {'root': str(root), 'settings': bank_schema.settings(root), 'folders_created': folders,
             'templates': templates, 'templates_moved': moved, 'rendered': rendered, 'written': written, 'skipped': skipped,
-            'generated': ran, 'notes': notes}
+            'generated': ran, 'git': with_git, 'notes': notes}
 
 
 def same_repository(a, b):

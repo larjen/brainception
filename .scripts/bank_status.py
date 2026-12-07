@@ -211,8 +211,8 @@ def full_check(root=ROOT):
 
 
 def git(root, *args):
-    r = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    import vcs
+    return vcs.output(root, *args)
 
 
 def full_cache(root=ROOT):
@@ -234,6 +234,12 @@ def latest_checks(root=ROOT):
         data = json.loads(full_cache(root).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return dict(exists=False, note='No full check saved; run with --full.')
+    import vcs
+    if not vcs.repository(root):
+        # Without Git there is no commit to compare with, so a saved check cannot be shown to be current.
+        return dict(exists=True, timestamp=data.get('timestamp'), commit=None, outdated=True, new_commits_since=None,
+                    uncommitted_changes=None, check_results=data.get('check_results'),
+                    note='The bank is not under Git, so whether it changed since the check is unknown; run with --full.')
     head = git(root, 'rev-parse', 'HEAD')
     new_items = git(root, 'rev-list', '--count', '%s..HEAD' % data['commit']) if data.get('commit') else None
     changed_paths = bool(git(root, 'status', '--porcelain'))

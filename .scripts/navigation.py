@@ -647,6 +647,10 @@ def main():
         print(json.dumps({'not_up_to_date': not_list}, ensure_ascii=False, indent=1))
         sys.exit(1 if not_list else 0)
     note_list = list(a.note_list)
+    if a.changed and not __import__('vcs').repository(ROOT):
+        # Without Git nothing says what changed, so every note with navigation is rebuilt.
+        a.changed, a.all = False, True
+        note_list.append(ROOT / 'README.md')
     if a.changed:
         from scope_check import modifications
         ae = modifications(ROOT, a.since)
@@ -696,7 +700,7 @@ def affected(bank, path_list, since_value=None):
     A note shows its targets and those that point at it, and a topic or source note also shows the statements' own targets
     (sender, source, tensions). Hence: the changed notes, their targets and the targets' targets, those that point at them, and
     the targets the notes had before the change (from Git), so a removed link also disappears from the other side."""
-    import subprocess
+    import vcs  # without Git the earlier targets are unknown; --changed then rebuilds every note
     start, before_value = set(), set()
     for p in path_list:
         p = Path(p)
@@ -705,8 +709,8 @@ def affected(bank, path_list, since_value=None):
         if p.stem in bank.nodes:
             start.add(p.stem)
         rel = p.relative_to(bank.root).as_posix() if p.is_absolute() else p.as_posix()
-        r = subprocess.run(['git', '-C', str(bank.root), 'show', (since_value or 'HEAD') + ':' + rel], capture_output=True)
-        if r.returncode == 0:
+        r = vcs.run(bank.root, 'show', (since_value or 'HEAD') + ':' + rel, text=False)
+        if r is not None and r.returncode == 0:
             try:
                 before_value |= frontmatter_target(load(r.stdout.decode('utf-8', errors='replace'))[0])
             except yaml.YAMLError:

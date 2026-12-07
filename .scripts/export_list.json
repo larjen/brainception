@@ -28,7 +28,7 @@
  ],
  "modules": {
   "pdf": {
-   "about": "PDF sources with a page check, OCR and shrinking. Needs the local docling and ocr environments (Python 3.12).",
+   "about": "PDF sources with a page check, OCR and shrinking. Needs the local docling and ocr environments (Python 3.12 or newer).",
    "files": [
     ".scripts/pdf_docling.py",
     ".scripts/pdf_postprocess.py",

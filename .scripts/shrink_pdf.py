@@ -181,11 +181,13 @@ def main():
  ap=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
  ap.add_argument('files',nargs='*',type=Path,help='PDF files; without an argument all registered material folders are checked')
  ap.add_argument('--apply',action='store_true',help='replace files and update notes; otherwise only a dry run')
+ ap.add_argument('--without-history',action='store_true',help='allow --apply in a bank without Git, where the original is not kept anywhere (only on the owner\'s yes)')
  ap.add_argument('--name',help='new file name in the same folder, for example publisher-short-title.pdf (only with one file)')
  ap.add_argument('--candidate',type=Path,help='write candidate PDF and manifest in ' + own_term('.local') + '/ or outside the bank; changes nothing in the bank')
  ap.add_argument('--image-text',type=Path,action='append',help='report from shrink_image_text.py (only with one file); can be given more than once, for example one per OCR engine, and one passing report is enough')
  a=ap.parse_args()
  if a.image_text and len(a.files)!=1:sys.exit('--image-text needs exactly one file')
+ if a.apply and not a.without_history and not __import__('vcs').repository(R):sys.exit('the bank is not under Git, so the original would not be kept anywhere; tell the owner, and on the owner\'s yes run again with --without-history')
  if a.candidate:
   a.candidate=a.candidate.resolve()
   from source_paths import work_path_ok

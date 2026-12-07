@@ -238,6 +238,9 @@ def main():
  ap=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
  ap.add_argument('--base',default='main');ap.add_argument('--branch',default='HEAD')
  a=ap.parse_args();rng=f'{a.base}...{a.branch}';problems=[];notes=[];additions=[]
+ # The night is checked commit by commit, so it needs Git; a bank without Git has no nightly maintenance.
+ import vcs
+ if not vcs.repository(R):sys.exit('the bank is not under Git: nightly maintenance and its check need Git (python3 .scripts/vcs.py)')
  # The night runs on main: without the night's start commit in --base the range is empty, and an empty range must not look like a passed check.
  if git('rev-parse',a.base).strip()==git('rev-parse',a.branch).strip():sys.exit(f'{a.base} and {a.branch} are the same commit: give the night\'s start commit with --base')
  # -z gives raw paths with non-ASCII characters without quoting.
