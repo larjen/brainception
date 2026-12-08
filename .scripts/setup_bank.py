@@ -11,7 +11,8 @@ delivers it. Setup turns it into one owner's bank in one content language:
    shown in English holds the places of the names in 00-System/export.json, and setup puts the names in the schema
    locale back at those places, puts the bank folder's name
    in the title of AGENTS.md and CLAUDE.md, and puts the template set in the schema locale at the root of the templates folder and every other set in a
-   subfolder named after its locale, so the bank can export again in any language;
+   subfolder named after its locale, so the bank can export again in any language; export.json then gets the checksum
+   of every system file as installed (`installed`), which update_bank.py uses to tell the owner's own changes apart;
 4. creates the owner's person note and the bank's own pages (front page, purpose, voice, improvement register,
    recurring needs, journal, domains, system decisions) in the content language; a new bank starts without domains,
    and purpose and voice are written later with the owner;
@@ -233,12 +234,17 @@ def _write(root, owner_name, owner_id, own, remote, date, generators, export, me
                 p = root / rel
                 p.write_text(render_locale.replay(root, p.read_text(encoding='utf-8'), entry['places'], own, shown), encoding='utf-8')
                 rendered.append(rel)
-        export.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     elif source and source != own and source in bank_schema.available_locales(root):
         rendered = [p.relative_to(root).as_posix() for p in render_locale.render_bank(root, source, own)]
     for rel in bank_schema.TITLED:
         bank_schema.retitle(root / rel, root.name)
     templates, moved = arrange_templates(root, own)
+    if export.exists():
+        # The checksum of every system file as installed, so a later update can tell a file the owner changed from one
+        # that is as it came, and never overwrites the first kind (update_bank.py).
+        import update_bank
+        meta['installed'] = update_bank.installed_checksums(root)
+        export.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     for name in folders:
         d = root / name
         if d.is_dir() and not any(d.iterdir()):

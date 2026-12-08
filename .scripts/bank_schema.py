@@ -518,6 +518,8 @@ if __name__ == '__main__':
 
 # The files whose first-line heading is the bank's name: neutral in an export, the bank folder's name after setup.
 TITLED = ('AGENTS.md', 'CLAUDE.md')
+# Rule notes whose tables fill up with the bank's own note titles: an export empties the tables, an update keeps the rows.
+EMPTIED = ('00-System/Relation proposals.md',)
 
 
 def retitle(path, title):

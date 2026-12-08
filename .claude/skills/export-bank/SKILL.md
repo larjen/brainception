@@ -18,7 +18,7 @@ Follow [Agent instructions](../../../00-System/Agent%20instructions.md). Everyth
 | Takes | the owner's wish to export, and a destination folder outside the bank |
 | Delivers | a new folder with the blank brain, the commit and checksum it can be traced by, what was left out, and a log |
 | Object types | `system`, `conversation` |
-| Uses | `write-log`, `log-improvement`; the receiver uses `set-up-bank` |
+| Uses | `write-log`, `log-improvement`; the receiver uses `set-up-bank` and later `update-bank` |
 | Needs the owner's yes | yes: to the destination, and to anything that would leave the machine |
 | Runs without the owner | no |
 
@@ -81,6 +81,6 @@ Validation must give no errors other than the skipped PDF check without the envi
 
 Tell the owner in a few lines: the folder, the number of files, the `version`, the source locale, what was left out (`excluded_files`, `texts_dropped`) and the trial's result. A new owner starts by opening the folder with an agent; `AGENTS.md` sends the agent to `set-up-bank`, which asks for the owner's name and the content language and sets the bank up.
 
-Sharing is the owner's act: the agent does not upload, attach, send or push the export, and makes a repository of it only on the owner's explicit yes. Importing an improved bank back into this one is outside this skill.
+Sharing is the owner's act: the agent does not upload, attach, send or push the export, and makes a repository of it only on the owner's explicit yes. A bank installed from an export takes a newer export with the skill `update-bank`; importing an improved bank back into the bank it was exported from is outside both skills.
 
 Log with `write-log` in the project or the conversations folder: destination, file count, source locale, the `commit` the export was made from and its `manifest_sha256`, finds and their fixes, the trial's result and the owner's words. `python3 .scripts/export_bank.py --manifest <folder>` prints a folder's checksum, so a copy can later be compared with the log; the commit and the checksum are never written in the copy. Record gaps and errors, including your own, with `log-improvement`.

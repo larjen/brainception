@@ -3,8 +3,8 @@ id: system-source-folders
 type: system
 origin: agent
 method: generated
-created: '2026-12-07'
-updated: '2026-12-07'
+created: '2026-12-08'
+updated: '2026-12-08'
 ---
 # Source folders
 

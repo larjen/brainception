@@ -3,7 +3,7 @@
 
 A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
 
-Version 2026-12-07.79af6665.
+Version 2026-12-08.790f8023.
 
 ## Install
 
@@ -17,7 +17,7 @@ Install the knowledge bank from https://github.com/larjen/brainception for me:
 4. When it is done, tell me to open that folder for all later work with the bank.
 ```
 
-The bank is set up on your computer and stays there. A clone keeps this repository as `upstream`, where new versions come from; nothing is pushed to it.
+The bank is set up on your computer and stays there. Nothing is pushed to this repository. To take a newer version later, ask the agent to update the bank: the skill `update-bank` fetches it, shows what changes and writes only the system files on your yes, never your notes. A bank installed before that skill existed gets it by copying `.scripts/update_bank.py` from this repository into the bank; the script runs there on its own, and the first update brings the rest.
 
 ## What it needs
 
@@ -75,6 +75,7 @@ The agent picks the skill from the task; `00-System/Workflows.md` says which. Th
 | `source-coverage` | maintenance | Check whether an existing source's central claims, opinions, arguments and caveats are in the bank, and fill documented gaps. Use when the owner asks whether everything important has been extracted. Use source check for correctness and ingest-source for new sources. |
 | `tension` | core | Create and triage tensions between statements – new candidates, contributions to existing tensions and decisions as rejected or confirmed by agent. Use when link-notes finds a dilemma or a possible contradiction, in source checks and in the maintenance tension queue. |
 | `tidy-history` | housekeeping | Move old history out of active notes to the hidden archive .archive/history/ without deleting – older source checks, AI wordings, merge sections and link lists. Use when the owner wants to tidy up history, or when notes are heavy with old check sections. |
+| `update-bank` | core | Take a newer version of the brain into a bank that was installed from an export – fetch it from the bank's own repository or a copy the owner has, prepare it without running it, show the owner what changes in scripts, skills, rules and schema, and write only the system layer on the owner's yes, with a backup and a rollback. Use when the owner asks to update the bank, asks whether a newer version exists, or has received a new export. |
 | `write-log` | core | Shared block for traces – conversation and batch logs in the right place, the actor file for ai_history and replaced text in the note's history file. Use in every task that logs work, records ai_history or replaces text in a note. |
 
 ## Modules

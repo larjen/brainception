@@ -3,8 +3,8 @@ id: system-career-text
 type: system
 origin: agent
 method: generated
-created: '2026-12-07'
-updated: '2026-12-07'
+created: '2026-12-08'
+updated: '2026-12-08'
 ---
 # Career text
 

@@ -355,8 +355,11 @@ def guide(dest, spec, version):
                   '3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.',
                   '4. When it is done, tell me to open that folder for all later work with the bank.',
                   '```', '',
-                  'The bank is set up on your computer and stays there. A clone keeps this repository as `upstream`, '
-                  'where new versions come from; nothing is pushed to it.', '']
+                  'The bank is set up on your computer and stays there. Nothing is pushed to this repository. To take a '
+                  'newer version later, ask the agent to update the bank: the skill `update-bank` fetches it, shows what '
+                  'changes and writes only the system files on your yes, never your notes. A bank installed before that skill '
+                  'existed gets it by copying `.scripts/update_bank.py` from this repository into the bank; the script '
+                  'runs there on its own, and the first update brings the rest.', '']
     lines += [
              '## What it needs', '',
              '- An AI coding agent that reads `AGENTS.md` or `CLAUDE.md` and the skills in `.claude/skills/`.',
@@ -416,7 +419,7 @@ def empty_tables(text):
 
 
 # Rule notes whose tables fill up with the bank's own note titles; the copy keeps the page and the empty table.
-EMPTIED = ('00-System/Relation proposals.md',)
+EMPTIED = bank_schema.EMPTIED  # in bank_schema, so an update keeps the rows the export empties
 
 
 def rendered(dest, source, shown):
