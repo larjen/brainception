@@ -53,7 +53,8 @@ The language is given as a two- or three-letter code (`da`, `en`, `sv`). Do not 
 
 ## 3. Show the summary and get the yes
 
-Show in a few lines: the owner's name and the person note's id (`person-<name-in-lowercase-with-hyphens>`), the content language, the schema locale (the content language if there is a locale for it, else `en`), and the folder names (the locale file's `folders` in `00-System/schema/<locale>.json`). Say also that the folder's own name becomes the bank's title in `AGENTS.md`, `CLAUDE.md` and `README.md`, and ask whether the owner wants to rename the folder first. Wait for the owner's yes.
+Show in a few lines: the owner's name and the person note's id (`person-<name-in-lowercase-with-hyphens>`), the content language, the schema locale (the content language if there is a locale for it, else `en`), and the folder names (the locale file's `folders` in `00-System/schema/<locale>.json`). Say also that the folder's own name becomes the bank's title in `AGENTS.md`, `CLAUDE.md` and `README.md`. Get the folder name to propose with `python3 .scripts/setup_bank.py --folder-name "<name>"`: the owner's first name and the brain's title, for example `kim-brainception`, in lower case with only a–z, 0–9 and hyphens. If the folder has another name, propose renaming it to that name before setup, and use the owner's answer; the owner may keep the folder's name or choose another. A rename happens before setup and with the agent outside the folder, since the agent's working folder moves with it; tell the owner to open the renamed folder afterwards. Wait for the owner's yes.
+Why: the name must be safe on every operating system and file system, and the owner should recognise the bank as their own.
 
 ## 4. Run setup
 

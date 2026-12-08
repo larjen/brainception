@@ -60,7 +60,7 @@ Changing `export_list.json` changes what leaves the bank; show the change to the
 
 ## 4. Try the copy
 
-Copy the folder to a scratch location outside the bank and set it up there with an invented owner, in the bank's language and in English. Every command names the trial folder: never run this block with the bank as the folder, because `git add -A` there would stage the whole bank. Make up the name for the trial; it must not occur anywhere in the system layer, since the trial bank's own export test scans for the owner's name.
+Copy the folder to a scratch location outside the bank and set it up there with an invented owner, in the bank's language and in English. Every command names the trial folder: never run this block with the bank as the folder, because `git add -A` there would stage the whole bank. Take the name for the trial from `python3 .scripts/export_bank.py --trial-name <export folder>`, which invents one that occurs nowhere in the copy; do not make it up yourself, since the trial bank's own export test scans for the owner's name and each part of it.
 Why: a name taken from a skill or a rule is found by the scan as a trace, and the trial fails for a reason that is not in the export.
 
 ```bash

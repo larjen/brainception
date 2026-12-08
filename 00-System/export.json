@@ -1,9 +1,10 @@
 {
  "source_locale": "da",
  "exported": "2026-12-08",
+ "title": "Brainception",
  "repository": "https://github.com/larjen/brainception",
  "shown_locale": "en",
- "version": "2026-12-08.790f8023",
+ "version": "2026-12-08.53eba4a2",
  "modules": {
   "pdf": 22,
   "fetchers": 6,
@@ -3294,7 +3295,7 @@
    ]
   },
   ".claude/skills/ingest-source/SKILL.md": {
-   "sha256": "06d2ec5087c89abc95da945588a684eaa79450b564a53ccf5d2c6fb13b6f623d",
+   "sha256": "f0093384dc1679b5ff16fd780d31c4f449c89eef1a61ffc9a518e44d068663f6",
    "places": [
     [
      1966,
@@ -5644,10 +5645,10 @@
    ]
   },
   ".claude/skills/set-up-bank/SKILL.md": {
-   "sha256": "4767ede858f0f5c6edd1da70543e3924f42e2e2de01c7c0902c1147a1e1629eb",
+   "sha256": "c9dbe1fc84e86c08c60f156fea75a9303167fb0a7621f48aeded68fe9949bf83",
    "places": [
     [
-     7167,
+     7782,
      6,
      [
       "terms",
@@ -5655,7 +5656,7 @@
      ]
     ],
     [
-     9018,
+     9633,
      12,
      [
       "terms",
@@ -13192,7 +13193,7 @@
    ]
   },
   ".scripts/queue_source.py": {
-   "sha256": "2977441b669af1b6ebe0c2406c2835a14e586b322b9ccd817adc1b1aed0f8d11",
+   "sha256": "0a0432f7d11a87f3a8ab062dafa3c927595e09d8c881cdba98bf39e1e2acfe55",
    "places": [
     [
      163,
@@ -13211,7 +13212,7 @@
      ]
     ],
     [
-     2264,
+     2485,
      8,
      [
       "folders",
@@ -13219,7 +13220,7 @@
      ]
     ],
     [
-     2273,
+     2494,
      5,
      [
       "subfolders",
@@ -13616,7 +13617,7 @@
    ]
   },
   ".scripts/source_paths.py": {
-   "sha256": "462bbad4dead4d690ead51c9d52989cc602215cee21d4d6725569c989390753d",
+   "sha256": "eb56b30cefa6b3fc276eaf968a184bd2d93bd7bf66b50e477266051c223478be",
    "places": [
     [
      178,
@@ -14059,10 +14060,10 @@
    ]
   },
   ".scripts/validate.py": {
-   "sha256": "80c8063e05426669d6050160e6fba79671bb3b4afb577bfb950d4feab7a5ce7e",
+   "sha256": "20e62f26f1c86b7325e27179e02caaad4ac90d94e4bebd6b63c978f6614712c5",
    "places": [
     [
-     21578,
+     21632,
      11,
      [
       "folders",
@@ -14070,7 +14071,7 @@
      ]
     ],
     [
-     21699,
+     21753,
      10,
      [
       "folders",
@@ -14078,7 +14079,7 @@
      ]
     ],
     [
-     21710,
+     21764,
      8,
      [
       "subfolders",
@@ -14086,7 +14087,7 @@
      ]
     ],
     [
-     22266,
+     22320,
      11,
      [
       "folders",
@@ -14094,7 +14095,7 @@
      ]
     ],
     [
-     22290,
+     22344,
      10,
      [
       "folders",
@@ -14102,7 +14103,7 @@
      ]
     ],
     [
-     22301,
+     22355,
      8,
      [
       "subfolders",
@@ -14110,7 +14111,7 @@
      ]
     ],
     [
-     23042,
+     23096,
      11,
      [
       "folders",
@@ -14118,7 +14119,7 @@
      ]
     ],
     [
-     25159,
+     25213,
      9,
      [
       "folders",
@@ -14126,7 +14127,7 @@
      ]
     ],
     [
-     25496,
+     25550,
      9,
      [
       "folders",
@@ -14134,7 +14135,7 @@
      ]
     ],
     [
-     25506,
+     25560,
      9,
      [
       "career_folders",
@@ -14142,7 +14143,7 @@
      ]
     ],
     [
-     25822,
+     25876,
      4,
      [
       "kinds",
@@ -14151,7 +14152,7 @@
      ]
     ],
     [
-     25830,
+     25884,
      5,
      [
       "career_term_folders",
@@ -14159,7 +14160,7 @@
      ]
     ],
     [
-     36004,
+     36512,
      11,
      [
       "folders",
@@ -14167,7 +14168,7 @@
      ]
     ],
     [
-     42768,
+     43276,
      17,
      [
       "terms",
@@ -14175,7 +14176,7 @@
      ]
     ],
     [
-     49565,
+     50073,
      21,
      [
       "terms",

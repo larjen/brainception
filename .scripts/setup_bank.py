@@ -35,6 +35,12 @@ with the owner.
 Why: setup must be safe to run in the wrong folder, and only the owner decides what leaves the machine.
 
   python3 .scripts/setup_bank.py --owner "Name" --language en [--remote URL] [--root PATH] [--date YYYY-MM-DD]
+  python3 .scripts/setup_bank.py --folder-name "Name" [--root PATH]    # the folder name to propose; writes nothing
+
+The proposed folder name is the owner's first name and the brain's title, e.g. `kim-brainception`: lower case, only
+a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other accents are dropped), so it is safe on every operating
+system and file system, also one that ignores case. The title is `title` in export.json or the export list, else `brain`.
+Why: the folder's name becomes the bank's title, and the owner should recognise the bank as theirs.
 """
 import argparse
 import datetime
@@ -71,6 +77,21 @@ def slug(s):
     s = s.lower().replace('æ', 'ae').replace('ø', 'oe').replace('å', 'aa')
     s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
     return re.sub('[^a-z0-9]+', '-', s).strip('-')[:80]
+
+
+def folder_name(owner_name, root=SYSTEM_ROOT):
+    """The folder name to propose for the owner's bank: '<first name>-<title>', safe on every system (see the docstring)."""
+    title = ''
+    for rel, key in (('00-System/export.json', 'title'), ('.scripts/export_list.json', 'title')):
+        try:
+            title = json.loads((Path(root) / rel).read_text(encoding='utf-8')).get(key) or ''
+        except (OSError, ValueError, AttributeError):
+            continue
+        if title:
+            break
+    suffix = slug(title) or 'brain'
+    first = slug((owner_name.split() or [''])[0])
+    return (first + '-' + suffix if first and first != suffix else suffix)[:80]
 
 
 def schema_for(root, language):
@@ -329,12 +350,18 @@ def same_repository(a, b):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--owner', required=True, help="the owner's name, as it should stand on the person note")
-    ap.add_argument('--language', required=True, help='content language as a code, e.g. da or en')
+    ap.add_argument('--owner', help="the owner's name, as it should stand on the person note")
+    ap.add_argument('--language', help='content language as a code, e.g. da or en')
+    ap.add_argument('--folder-name', metavar='NAME', help="print the folder name to propose for this owner's bank, and write nothing")
     ap.add_argument('--remote', help='Git remote the bank may push to (added as origin; setup never pushes)')
     ap.add_argument('--root', type=Path, default=SYSTEM_ROOT, help='the blank brain (default: the bank this script is in)')
     ap.add_argument('--date', help='date for the new notes (default: today)')
     a = ap.parse_args()
+    if a.folder_name is not None:
+        print(json.dumps({'folder': folder_name(a.folder_name, a.root)}, ensure_ascii=False, indent=1))
+        return
+    if not a.owner or not a.language:
+        ap.error('--owner and --language are required')
     try:
         out = setup(a.root, a.owner, a.language, a.remote, a.date)
     except SetupError as e:

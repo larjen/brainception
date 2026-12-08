@@ -73,12 +73,36 @@ class ExportBank(unittest.TestCase):
         self.assertRegex(meta['version'], r'^\d{4}-\d\d-\d\d\.[0-9a-f]{8}$')
         self.assertEqual(meta['version'], result['version'])
         self.assertIn('Version %s.' % meta['version'], guide)
+        if spec.get('title'):
+            # Setup proposes the folder '<first name>-<title>', and the README names the same pattern.
+            self.assertEqual(meta['title'], spec['title'])
+            self.assertIn('`<first name>-%s`' % spec['title'].lower(), guide)
         if spec.get('repository'):
             # One text to paste into an agent installs the brain from its public repository; the copy names no repository
             # of its own, so a new bank that exports again names its own.
             self.assertIn('```text\nInstall the knowledge bank from %s for me:' % spec['repository'], guide)
             self.assertEqual(meta['repository'], spec['repository'])
             self.assertEqual(json.loads((d / '.scripts/export_list.json').read_text(encoding='utf-8'))['repository'], '')
+
+    def test_trial_name_occurs_nowhere_in_the_copy(self):
+        # the trial owner is invented by the script, so the trial bank's scan never finds it in the system layer.
+        import random
+        import export_bank
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / 'a.md').write_text('Bado and kelu are taken.', encoding='utf-8')
+            name = export_bank.trial_name(folder, random.Random(1))
+            self.assertRegex(name, r'^[A-Z][a-z]+ [A-Z][a-z]+$')
+            for part in name.split():
+                self.assertNotIn(part.casefold(), 'bado and kelu are taken.')
+            export_bank.SYLLABLES, old = ('ba', 'do'), export_bank.SYLLABLES
+            try:
+                (folder / 'b.md').write_text(' '.join(a + b + c for a in 'bd' for b in 'ao' for c in ('ba', 'do', 'bado', 'doba')), encoding='utf-8')
+                (folder / 'c.md').write_text('babababa dododo badoba dobado bababa dodoba badodo dobaba', encoding='utf-8')
+                with self.assertRaises(export_bank.ExportError):
+                    export_bank.trial_name(folder, random.Random(1), tries=20)
+            finally:
+                export_bank.SYLLABLES = old
 
     def test_module_line_that_matches_nothing_stops_the_export(self):
         spec = json.loads((ROOT / '.scripts/export_list.json').read_text(encoding='utf-8'))

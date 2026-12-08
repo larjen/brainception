@@ -5,7 +5,7 @@ from pathlib import Path
 import bank_schema
 from bank_schema import term  # values and keys in the bank's language
 UNKNOWN = bank_schema.names().field('marker', 'unknown')  # the marker for unknown in the bank's language
-from source_paths import CAREER_KINDS,bank_files,valid_publication,valid_url_basis,invalid_filename_chars,material_files,resolve_link,has_sender
+from source_paths import CAREER_KINDS,bank_files,valid_publication,valid_url_basis,invalid_filename_chars,filename_bytes,FILENAME_MAX_BYTES,FILENAME_WARN_BYTES,material_files,resolve_link,has_sender
 from depth_levels import documentation as depth_doc
 from urllib.parse import unquote
 if __name__=='__main__':
@@ -450,7 +450,12 @@ def validate(root,scope=None,changed_pdfs=None,scope_reason=None):
  notes=ScopedNotes(root) if scoped else {}
  files=sorted(bank_files(root))
  in_source_folder={}  # file name → all occurrences so far lie inside a source folder (the same name is allowed there)
+ filename_length_warnings=[]
  for p in files:
+  # A name longer than most file systems take cannot be checked out on another machine.
+  size=filename_bytes(p.name)
+  if size>FILENAME_MAX_BYTES:errors.append(f'File name too long: {p.relative_to(root)} is {size} bytes; most file systems take at most {FILENAME_MAX_BYTES}, so give the note a shorter title')
+  elif size>FILENAME_WARN_BYTES:filename_length_warnings.append(f'{p.relative_to(root).as_posix()}: {size} bytes')
   key=unicodedata.normalize('NFC',p.name).casefold();parts=p.relative_to(root).parts;inside=len(parts)>=3 and parts[0]==F('sources')
   if key in names and not (inside and in_source_folder[key]):errors.append(f'Duplicate file name: {p.relative_to(root)} / {names[key][0].relative_to(root)}')
   in_source_folder[key]=in_source_folder.get(key,True) and inside
@@ -784,7 +789,7 @@ def validate(root,scope=None,changed_pdfs=None,scope_reason=None):
   overview_warnings+=[f'{q}: navigation is not up to date; run .scripts/navigation.py {q} --apply' for q in navigation_stale(root,bank,note_list=scope if scoped else None)]
   from browse_overviews import not_up_to_date as overviews_stale
   overview_warnings+=[f'{q}: the overview is not up to date; run .scripts/browse_overviews.py' for q in overviews_stale(root,bank)]
- result={'scope':term('scoped') if scoped else term('full'),'scope_reason':scope_reason or ('the notes given or changed' if scoped else 'no scope was asked for'),'notes':len(notes),'ids':len(ids),'wikilinks':linkcount,'files':len(files),'pdf_readings_checked':len(pdf_readings),'text_reference_warnings':text_warnings,'citation_gaps':citation_gaps,'relation_gaps':relation_gaps,'relation_gaps_older':relation_gaps_older,'block_reference_warnings':block_reference_warnings,'premise_link_warnings':premise_link_warnings,'connection_section_warnings':connection_section_warnings,'repeated_field_warnings':repeated_field_warnings,'depth_warnings':dict(sorted(depth_warnings.items())),'queue_warnings':queue_warnings,'overview_warnings':overview_warnings,'project_warnings':project_warnings,'filename_warnings':filename_warnings,'sender_warnings':sender_warnings,'topic_warnings':topic_warnings,'skill_warnings':skill_warnings(root),'errors':errors}
+ result={'scope':term('scoped') if scoped else term('full'),'scope_reason':scope_reason or ('the notes given or changed' if scoped else 'no scope was asked for'),'notes':len(notes),'ids':len(ids),'wikilinks':linkcount,'files':len(files),'pdf_readings_checked':len(pdf_readings),'text_reference_warnings':text_warnings,'citation_gaps':citation_gaps,'relation_gaps':relation_gaps,'relation_gaps_older':relation_gaps_older,'block_reference_warnings':block_reference_warnings,'premise_link_warnings':premise_link_warnings,'connection_section_warnings':connection_section_warnings,'repeated_field_warnings':repeated_field_warnings,'depth_warnings':dict(sorted(depth_warnings.items())),'queue_warnings':queue_warnings,'overview_warnings':overview_warnings,'project_warnings':project_warnings,'filename_warnings':filename_warnings,'filename_length_warnings':filename_length_warnings,'sender_warnings':sender_warnings,'topic_warnings':topic_warnings,'skill_warnings':skill_warnings(root),'errors':errors}
  return result
 def scope_with_reason(root,since_value=None):
  """(affected notes, changed PDFs, why): notes and PDFs are None when the whole bank must be checked."""

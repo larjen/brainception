@@ -125,6 +125,13 @@ class ExtractTests(unittest.TestCase):
    with self.assertRaises(SystemExit) as e:remove(root,f['id'],'done')
    self.assertIn('Not removed',str(e.exception));self.assertTrue((root/f['file']).exists())
    note.write_text(head%NAMES.field('status','processed','source'),encoding='utf-8')
+   # an ingested entry stays while the validation gives errors, and the validation runs once for all ids
+   from queue_source import removal_gate
+   calls=[]
+   with self.assertRaises(SystemExit) as e:removal_gate(root,[f['id']],errors_of=lambda r:calls.append(r) or ['x.md: broken wikilink y'])
+   self.assertIn('broken wikilink',str(e.exception));self.assertEqual(len(calls),1);self.assertTrue((root/f['file']).exists())
+   removal_gate(root,[f['id']],errors_of=lambda r:[])
+   removal_gate(root,[f['id']],'Owner: rejected',errors_of=lambda r:self.fail('a removal with a reason has nothing to validate'))
    self.assertEqual(remove(root,f['id'])['source'],note.relative_to(root).as_posix())
    self.assertEqual(list((root/FOLDER_VALUE).iterdir()),[])
  def test_queue_source_refuses_a_file_over_the_limit(self):

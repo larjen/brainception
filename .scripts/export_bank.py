@@ -44,6 +44,7 @@ commit and `manifest_sha256`, one checksum over the whole copy; both go in the b
   python3 .scripts/export_bank.py --dest <new folder outside the bank>
   python3 .scripts/export_bank.py --dest <scratch folder> --working-tree     # a trial of uncommitted work, never to hand over
   python3 .scripts/export_bank.py --manifest <export folder>                 # the folder's checksum, to compare with the log
+  python3 .scripts/export_bank.py --trial-name <export folder>               # an invented owner for the trial setup
 """
 import argparse
 import datetime
@@ -337,6 +338,7 @@ def guide(dest, spec, version):
     module = lambda skill: module_of.get('.claude/skills/%s/SKILL.md' % skill, 'core')
     cell = lambda s: s.replace('|', '\\|')
     repository = spec.get('repository')
+    folder_suffix = re.sub('[^a-z0-9]+', '-', (spec.get('title') or 'brain').lower()).strip('-') or 'brain'
     lines = [GUIDE_MARK, '# %s' % (spec.get('title') or 'Blank brain'), '',
              'A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy '
              'holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or '
@@ -350,8 +352,10 @@ def guide(dest, spec, version):
                   'Install the knowledge bank from %s for me:' % repository,
                   '1. Check that Python 3.9 or later is installed, and tell me how to install it if it is missing. Check also '
                   'whether Git is installed; Git is optional.',
-                  '2. Ask me where the new bank is to live, and suggest a folder in my home folder. With Git, clone the '
-                  'repository there; without Git, download the repository as a ZIP file and unpack it there.',
+                  '2. Ask me my first name and where the new bank is to live, and suggest a folder in my home folder named '
+                  '`<first name>-%s`, in lower case with only a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other '
+                  'accents are dropped), so the name is safe on every system. With Git, clone the repository there; without '
+                  'Git, download the repository as a ZIP file and unpack it there.' % folder_suffix,
                   '3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.',
                   '4. When it is done, tell me to open that folder for all later work with the bank.',
                   '```', '',
@@ -373,7 +377,8 @@ def guide(dest, spec, version):
              'the bank works for everything else, and PDF support can be added at any time.',
              '- A Markdown reader such as Obsidian is useful for reading and overview. It is not required.', '',
              '## First start', '',
-             '1. Put the folder where the bank is to live, and give it the name the bank is to have.',
+             '1. Put the folder where the bank is to live, and give it the name the bank is to have, for example '
+             '`<first name>-%s` in lower case with only a-z, 0-9 and hyphens.' % folder_suffix,
              '2. Open the folder with the agent and ask it to set up the bank. `AGENTS.md` sends it to the skill `set-up-bank`, '
              'which asks for the owner\'s name and the content language, makes the folders and the owner\'s pages, and with Git '
              'makes the first commit and asks whether the owner wants the bank in a private GitHub repository.',
@@ -484,6 +489,8 @@ def export(root, dest, date=None, working_tree=True):
     (dest / bank_schema.TYPES).write_text(json.dumps(types, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     source = bank_schema.schema_locale(root)
     meta = {'source_locale': source, 'exported': date}
+    if spec.get('title'):
+        meta['title'] = spec['title']  # setup proposes the folder '<first name>-<title>' (setup_bank.folder_name)
     if spec.get('repository'):
         meta['repository'] = spec['repository']  # setup keeps a clone's origin as upstream when it is this repository
     if source != bank_schema.DEFAULT_LOCALE and bank_schema.DEFAULT_LOCALE in bank_schema.available_locales(dest):
@@ -515,6 +522,24 @@ def export(root, dest, date=None, working_tree=True):
             'finds': finds, 'name_finds': name_finds}
 
 
+SYLLABLES = ('ba', 'do', 'ke', 'lu', 'mi', 'no', 'ra', 'se', 'ti', 'vo', 'za', 'fe', 'gu', 'ha', 'jo', 'pe', 'ry', 'wi')
+
+
+def trial_name(folder, rng=None, tries=200):
+    """An invented owner name for the trial setup that occurs nowhere in the copy, in any case.
+    Why: the trial bank's own export test scans for the owner's name and each part of it, so a name taken from a skill,
+    a test or a rule is found as a trace, and the trial fails for a reason that is not in the export."""
+    import random
+    rng = rng or random.Random()
+    text = '\n'.join(p.read_text(encoding='utf-8', errors='ignore') for p in sorted(Path(folder).rglob('*'))
+                     if p.is_file() and '.git' not in p.parts).casefold()
+    for _ in range(tries):
+        parts = [''.join(rng.choice(SYLLABLES) for _ in range(3)).capitalize() for _ in range(2)]
+        if all(part.casefold() not in text for part in parts):
+            return ' '.join(parts)
+    raise ExportError('found no invented name that is absent from %s' % folder)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--dest', type=Path, help='a new or empty folder outside the bank')
@@ -522,7 +547,11 @@ def main():
     ap.add_argument('--working-tree', action='store_true',
                     help='copy the files as they are on disk, also with uncommitted changes; for trials and tests, never for an export to hand over')
     ap.add_argument('--manifest', type=Path, metavar='FOLDER', help='print the checksum of an export folder, to compare with the log, and stop')
+    ap.add_argument('--trial-name', type=Path, metavar='FOLDER', help='print an invented owner name that occurs nowhere in the export folder, and stop')
     a = ap.parse_args()
+    if a.trial_name:
+        print(json.dumps({'name': trial_name(a.trial_name)}, ensure_ascii=False, indent=1))
+        return
     if a.manifest:
         print(json.dumps({'folder': str(a.manifest), 'manifest_sha256': manifest(a.manifest)}, indent=1))
         return

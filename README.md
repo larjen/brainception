@@ -3,7 +3,7 @@
 
 A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
 
-Version 2026-12-08.790f8023.
+Version 2026-12-08.53eba4a2.
 
 ## Install
 
@@ -12,7 +12,7 @@ Paste this into the Code tab of Claude Desktop, or into another AI agent that ca
 ```text
 Install the knowledge bank from https://github.com/larjen/brainception for me:
 1. Check that Python 3.9 or later is installed, and tell me how to install it if it is missing. Check also whether Git is installed; Git is optional.
-2. Ask me where the new bank is to live, and suggest a folder in my home folder. With Git, clone the repository there; without Git, download the repository as a ZIP file and unpack it there.
+2. Ask me my first name and where the new bank is to live, and suggest a folder in my home folder named `<first name>-brainception`, in lower case with only a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other accents are dropped), so the name is safe on every system. With Git, clone the repository there; without Git, download the repository as a ZIP file and unpack it there.
 3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.
 4. When it is done, tell me to open that folder for all later work with the bank.
 ```
@@ -29,7 +29,7 @@ The bank is set up on your computer and stays there. Nothing is pushed to this r
 
 ## First start
 
-1. Put the folder where the bank is to live, and give it the name the bank is to have.
+1. Put the folder where the bank is to live, and give it the name the bank is to have, for example `<first name>-brainception` in lower case with only a-z, 0-9 and hyphens.
 2. Open the folder with the agent and ask it to set up the bank. `AGENTS.md` sends it to the skill `set-up-bank`, which asks for the owner's name and the content language, makes the folders and the owner's pages, and with Git makes the first commit and asks whether the owner wants the bank in a private GitHub repository.
 3. Setup replaces this page with the bank's own front page.
 

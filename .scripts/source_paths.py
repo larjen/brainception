@@ -132,3 +132,9 @@ INVALID_FILENAME_CHARS='<>:"/\\|?*'
 def invalid_filename_chars(name_text):
  """Characters that Windows and Obsidian do not accept in a file name."""
  return sorted({c for c in str(name_text) if c in INVALID_FILENAME_CHARS})
+# Most file systems take at most 255 bytes in a file name, counted in UTF-8, and Git refuses to check out a longer one
+#. Above FILENAME_WARN_BYTES the whole path may pass Windows' 260 characters once the bank lies in a deep folder.
+FILENAME_MAX_BYTES,FILENAME_WARN_BYTES=255,200
+def filename_bytes(name_text):
+ """The length of a file name in bytes as most file systems count it (UTF-8, NFC as macOS and Git write it)."""
+ return len(unicodedata.normalize('NFC',str(name_text)).encode('utf-8'))

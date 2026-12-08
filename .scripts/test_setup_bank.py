@@ -141,6 +141,17 @@ class SetupBank(unittest.TestCase):
         self.assertEqual((s['content_language'], s['schema_locale']), ('sv', 'en'))
         self.assertTrue((self.root / '10-Sources').is_dir())
 
+    def test_folder_name_is_the_first_name_and_the_title_and_safe_everywhere(self):
+        # The name to propose for the bank's folder: lower case a-z, 0-9 and hyphens, so every system and file system takes it.
+        title = json.loads((self.root / '00-System/export.json').read_text(encoding='utf-8')).get('title') or 'brain'
+        suffix = title.lower()
+        for owner, first in (('Kim Larsen', 'kim'), ('Søren Ågård', 'soeren'), ('José Núñez', 'jose'), ('Anne-Marie Holm', 'anne-marie')):
+            r = self.run_script('--folder-name', owner)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(json.loads(r.stdout)['folder'], '%s-%s' % (first, suffix))
+        self.assertEqual(json.loads(self.run_script('--folder-name', '李雷').stdout)['folder'], suffix)
+        self.assertFalse((self.root / '00-System/bank.json').exists())  # the proposal writes nothing
+
     def test_refuses_a_bank_that_is_set_up(self):
         self.setup_ok('--owner', 'Owner', '--language', 'da')
         before = (self.root / '00-System/bank.json').read_text(encoding='utf-8')

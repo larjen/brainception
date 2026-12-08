@@ -57,6 +57,18 @@ class ScopeBoundary(unittest.TestCase):
             git(r, 'init', '-q'); git(r, 'add', f'{PEOPLE}/Anna.md')
             self.assertEqual(a.modifications(r), dict(changed={f'{PEOPLE}/Anna.md', f'{PEOPLE}/Bo.md'}, deleted=set()))
 
+    def test_a_file_name_over_255_bytes_is_an_error_and_over_200_a_warning(self):
+        # Git cannot check out a name longer than the file system takes; ø is two bytes in UTF-8.
+        long_name, near = 'ø' * 130, 'ø' * 105
+        try:
+            write_plan(self.root, f'{PEOPLE}/{long_name}.md', NOTE.format(id='person-long', name_text=long_name, text_value='x'))
+        except OSError:
+            self.skipTest('this file system does not take a name over 255 bytes')
+        write_plan(self.root, f'{PEOPLE}/{near}.md', NOTE.format(id='person-near', name_text=near, text_value='x'))
+        result = v.validate(self.root, *v.scope_from_git(self.root))
+        self.assertTrue(any(e.startswith('File name too long: ') and long_name in e for e in result['errors']), result['errors'])
+        self.assertEqual(result['filename_length_warnings'], [f'{PEOPLE}/{near}.md: 213 bytes'])
+
     def test_untouched_errors_are_not_read(self):
         write_plan(self.root, f'{PEOPLE}/New.md', NOTE.format(id='person-new', name_text='New', text_value='Knows [[Anna]].'))
         scope, problems_found = self.check_text()

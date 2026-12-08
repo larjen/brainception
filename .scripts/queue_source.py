@@ -12,6 +12,8 @@ JSON file with origin and date. The content is not read and there is no duplicat
   python3 .scripts/queue_source.py --remove <id> --reason "<the owner's words, or why no source came of it>"
   python3 .scripts/queue_source.py --file <path> --for-link <link id>   # the file takes the place of a queued link
 
+--remove of an entry with a processed source note first runs `validate.py --changed` itself and refuses while it gives
+errors, so the entry cannot leave the queue after a failed validation, however the commands were run.
 --remove refuses an entry whose source note is not yet processed, so an entry cannot leave the queue before its
 source is in. An entry no source note was created from, e.g. a dead link the owner drops, a rejected
 source or a duplicate, is removed only with --reason; the reason is shown in the result and belongs in the log.
@@ -199,6 +201,29 @@ def remove(root, id, reason='', registered=False):
     return result
 
 
+def validation_errors(root):
+    """The errors of `validate.py --changed` in the bank, without the PDF check that needs the local environment."""
+    import subprocess
+    r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'validate.py'), '--changed', '--root', str(root)],
+                       capture_output=True, text=True)
+    try:
+        out = json.loads(r.stdout[r.stdout.index('{'):])
+    except ValueError:
+        return ['validate.py gave no result: %s' % (r.stderr.strip().splitlines() or ['no output'])[-1]]
+    return [e for e in out.get('errors', []) if not e.startswith('Environment')]
+
+
+def removal_gate(root, ids, reason='', errors_of=validation_errors):
+    """Refuse to remove ingested entries while the validation gives errors. Only an entry whose source note
+    exists is checked; an entry removed with a reason has no ingestion to validate. Runs the validation once for all ids."""
+    if reason or not any(source_of(root, i) for i in ids):
+        return
+    errors = errors_of(root)
+    if errors:
+        sys.exit('Not removed: validate.py --changed gives %d error(s); fix them and run --remove again.\n%s'
+                 % (len(errors), '\n'.join(errors[:5])))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--file', action='append', default=[], type=Path)
@@ -224,6 +249,7 @@ def main():
         print(json.dumps(dict(in_queue=len(rows), problems=len(bad), items=rows), ensure_ascii=False, indent=1))
         raise SystemExit(1 if bad else 0)
     date_text = datetime.date.today().isoformat()
+    removal_gate(a.root, a.remove, a.reason)
     for f in a.file:  # all files are checked before the first is copied, so a refusal leaves nothing half-queued
         if too_large(f):
             sys.exit(too_large(f))
