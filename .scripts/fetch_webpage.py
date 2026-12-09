@@ -67,7 +67,8 @@ def rejection(raw):
     return None
 
 
-BYLINE = re.compile(r'(?i)^[\W_]{0,6}(?:by|written by|authors?|af|skrevet af|forfattere?|av|von)\b[\s:*_\[]+(?-i:[A-ZÆØÅÄÖÜ])')
+# The author words of every locale file (patterns.byline_word), and two from languages without one (av, von).
+BYLINE = re.compile(r'(?i)^[\W_]{0,6}(?:%s|av|von)\b[\s:*_\[]+(?-i:[A-ZÆØÅÄÖÜ])' % NAMES.pattern('byline_word', every_language=True).pattern)
 AUTHOR_NOTE = ('no author line found in the response: the authors are not in the saved text. Take them from another place '
                'and name it in the source note (the page as the owner sees it, or the search result that gave the address); '
                'never from memory')

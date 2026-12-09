@@ -38,3 +38,6 @@ Read [[Purpose]], the ontology and the voice at the start; read domains and work
 
 15. Read and write only what is needed. A task reads the files it needs and writes only those it changes. Checks are limited to what the change can affect: the whole bank is not traversed, hashed or copied to check a bounded change, and the bank is never copied for a trial. Program trials use small invented bank folders, and a pre-trial against the bank runs read-only (scripts that change files are run without `--apply`). A check may never write in the bank. A skill or script that reads or writes more than the task requires is recorded with [log-improvement](../.claude/skills/log-improvement/SKILL.md).
    Why: a bank grows large; broad reads waste time and tokens, and a check that writes can damage what it was meant to protect.
+
+16. A proposal of the agent's own is not a decision. When a question to the owner is open and its answer decides a rule in a script, a skill or a rule note, that part is not built before the owner has answered: build the rest, say what waits, and ask again at the end. An answer to another part of the question is not an answer to this one.
+   Why: a rule built on the agent's guess must be found and taken out again in every place it reached, and until then it reads as the owner's decision.

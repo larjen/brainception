@@ -75,7 +75,7 @@ class SetupError(Exception):
 
 
 def slug(s):
-    s = s.lower().replace('æ', 'ae').replace('ø', 'oe').replace('å', 'aa')
+    s = bank_schema.letters(s.lower())
     s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
     return re.sub('[^a-z0-9]+', '-', s).strip('-')[:80]
 
@@ -322,6 +322,10 @@ def _write(root, owner_name, owner_id, own, remote, date, generators, export, me
         r = git(root, 'config', 'core.hooksPath', '.githooks')
         if r.returncode:
             raise SetupError('git config core.hooksPath failed: ' + r.stderr.strip())
+        # A bank unpacked from a ZIP file can have lost the hooks' executable bit, and Git then skips them with only a hint.
+        for hook in sorted((root / '.githooks').iterdir()):
+            if hook.is_file() and not hook.is_symlink():
+                hook.chmod(hook.stat().st_mode | 0o111)
     # A bank cloned from the brain's public repository: that repository is where updates come from, never where the
     # owner's notes go, so it is kept as upstream and origin is left for the owner's own remote.
     origin = git(root, 'remote', 'get-url', 'origin') if with_git else None

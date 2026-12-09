@@ -249,9 +249,21 @@ class Names:
         return self.career_folder('career_term') + '/' + self.data['career_term_folders'][kind_key]
 
 
+def letters(s, root=None):
+    """Write out the letters the locale files name in their `letters` table ('æ' -> 'ae'), before a name is cut down to
+    a-z for an id or a file name. The tables of every locale file count, whatever language the bank is set up in.
+    Why: a name keeps its letters in any bank, so the same person or title gets the same id in a Danish and an English
+    bank, and a new language brings its letters with its locale file instead of a change in every script."""
+    root = Path(root) if root else SYSTEM_ROOT
+    for lang in available_locales(root):
+        for letter, written in (locale(root, lang).get('letters') or {}).items():
+            s = s.replace(letter, written)
+    return s
+
+
 def page_id(title):
     """The id of a system page, made from its title: 'My page' -> 'system-my-page'."""
-    s = title.lower().replace('æ', 'ae').replace('ø', 'oe').replace('å', 'aa')
+    s = letters(title.lower())
     return 'system-' + re.sub('[^a-z0-9]+', '-', unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()).strip('-')
 
 

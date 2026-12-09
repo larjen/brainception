@@ -380,7 +380,15 @@
   "page_seen": "(set|aflæst|gennemset|efterset)[^.]{0,30}(gengivelse|billede|sidebillede)|hele siden set",
   "reading_documented": "\\blæst\\b|\\blæste\\b",
   "documentation_section": "(?ms-i:^## [^\\n]*(?:[Kk]ontrol|Historik)[^\\n]*$.*?(?=^## |\\Z))",
-  "premise_before_link": "bygger på|hviler på|som beskrevet i|følger af|i forlængelse af|da"
+  "premise_before_link": "bygger på|hviler på|som beskrevet i|følger af|i forlængelse af|da",
+  "location_word": "s\\.|side|sider|pdf-side|afsnit|kapitel|bilag|tabel|figur|linje",
+  "timecode_word": "tidskode",
+  "byline_word": "af|skrevet af|forfattere?"
+ },
+ "letters": {
+  "æ": "ae",
+  "ø": "oe",
+  "å": "aa"
  },
  "terms": {
   "-candidate": "-kandidat",

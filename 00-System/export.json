@@ -4,8 +4,8 @@
  "title": "Brainception",
  "repository": "https://github.com/larjen/brainception",
  "shown_locale": "en",
- "version": "0.9.0",
- "build": "7c687ccf",
+ "version": "0.10.0",
+ "build": "7901a8bf",
  "modules": {
   "pdf": 22,
   "fetchers": 6,
@@ -4621,7 +4621,7 @@
    ]
   },
   ".claude/skills/ocr-image/SKILL.md": {
-   "sha256": "95054a6a2bb4042395ec36ee0a508d4606044e25930e9f9b187de1ffa2fb44d4",
+   "sha256": "e804e698955f348878007822f21d690437020c5b16a016f5f2006c01b53b36ed",
    "places": [
     [
      1008,
@@ -4648,7 +4648,7 @@
      ]
     ],
     [
-     7708,
+     7722,
      7,
      [
       "terms",
@@ -4656,7 +4656,7 @@
      ]
     ],
     [
-     7776,
+     7790,
      14,
      [
       "terms",
@@ -4664,7 +4664,7 @@
      ]
     ],
     [
-     7829,
+     7843,
      4,
      [
       "terms",
@@ -6692,7 +6692,7 @@
    ]
   },
   "00-System/Agent instructions.md": {
-   "sha256": "26b6c8927ad8319162899bab774ad456b086f028a7f918807a911ba624da89a7",
+   "sha256": "91fecc6759807fba5b3a77e027c246434242fbeda9b3fadfbf41fd13fd8388f0",
    "places": [
     [
      69,
@@ -11782,7 +11782,7 @@
    ]
   },
   ".scripts/bank_schema.py": {
-   "sha256": "203e994e22e0199d87eec89bcb90fd155ad29621d27be1b131477ac46ffa8997",
+   "sha256": "029b1c60b50ece1468fbc8394c7d448256c28c88d9caeb5ff59ec63f6e2e529b",
    "places": [
     [
      932,
@@ -11809,7 +11809,7 @@
      ]
     ],
     [
-     12207,
+     12876,
      10,
      [
       "terms",
@@ -11817,7 +11817,7 @@
      ]
     ],
     [
-     12754,
+     13423,
      6,
      [
       "terms",
@@ -12278,7 +12278,7 @@
    ]
   },
   ".scripts/depth_levels.py": {
-   "sha256": "8dfaf7d106c4dd2b2c44922c922b727cf5096d94a9a891526ad60b312173148f",
+   "sha256": "ab5c3306a1e443c7566a3847e04d1d90c64e30d3c4d1108b327df86734126b9f",
    "places": [
     [
      1183,
@@ -12385,7 +12385,7 @@
    ]
   },
   ".scripts/fetch_transcript.py": {
-   "sha256": "b27060f4baf19436be1892d6eec19bfdc2b0d2f7fc0240cf76c044b4355846c3",
+   "sha256": "6e190452bb462cedbdac04743d4e1f9402aa5d75877b11111d8add25d609e719",
    "places": [
     [
      240,
@@ -12444,7 +12444,7 @@
      ]
     ],
     [
-     8887,
+     8851,
      19,
      [
       "terms",
@@ -12454,7 +12454,7 @@
    ]
   },
   ".scripts/fetch_webpage.py": {
-   "sha256": "fa0077b0d1ecab220d4d742d95bc07f43e8c369a083e79d820da3eca56f2e6c2",
+   "sha256": "010df629d97fae6263deb9d383298d42f52e7a7157431fb74ca5952598360bd3",
    "places": [
     [
      500,
@@ -12547,7 +12547,7 @@
    ]
   },
   ".scripts/fetch_x_post.py": {
-   "sha256": "3f491de87c3197c984a9778e3c4f7be54edeb269e821a47c9d4f6bed0d7349ac",
+   "sha256": "926510506b5187760687ade94fff10741aa6e3b79730ab865ff0e8e99ccda8dc",
    "places": [
     [
      367,
@@ -12614,7 +12614,7 @@
      ]
     ],
     [
-     7573,
+     7537,
      19,
      [
       "terms",

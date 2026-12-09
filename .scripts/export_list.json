@@ -1,7 +1,7 @@
 {
  "about": "What export_bank.py copies: the system layer, never content, settings or the bank's own pages. Entries are globs over git-tracked files; the template sets in the bank's templates folder are added by the script. `include` is everything that is copied. `modules` names the parts of it a bank can live without; what no module names is the core. Every module is copied today: the tests, the type registry and the locale files are shared, so a module cannot yet be left out by removing its lines. `licence_holder` is the name in the copy's LICENSE and must say nothing about the owner.",
  "title": "Brainception",
- "version": "0.9.0",
+ "version": "0.10.0",
  "repository": "",
  "include": [
   ".scripts/*.py",

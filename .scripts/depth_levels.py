@@ -25,8 +25,10 @@ CHECK = [C(k) for k in ('context', 'passage', 'summary', 'none')]
 FULLY_READ = (R('full'), R('main-text'))
 STATEMENTS = ('claim', 'first_principle', 'opinion')
 # A source location in the source check: page, section, timecode or a bound text hit.
-# Danish and English words, so locations written by statements.py (texts statement_loc_*) are found in either language.
-LOCATION = re.compile(r'(?i)\b(?:s\.|side|sider|pdf-side|pdf page|page|pages|p\.|pp\.|afsnit|paragraph|section|kapitel|chapter|bilag|appendix|tabel|table|figur|figure|linje|line)\s*\d|\b(?:tidskode|timecode)\s*\S|\bp\d{4}-b\d{4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|§\s*\d')
+# The words of every locale file (patterns.location_word and timecode_word), so locations written by statements.py
+# (texts statement_loc_*) are found in any of the bank's languages.
+LOCATION = re.compile(r'(?i)\b(?:%s)\s*\d|\b(?:%s)\s*\S|' % (NAMES.pattern('location_word', every_language=True).pattern,
+                                                           NAMES.pattern('timecode_word', every_language=True).pattern) + r'\bp\d{4}-b\d{4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|§\s*\d')
 
 
 def schema(root):

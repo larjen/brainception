@@ -3,7 +3,7 @@
 
 A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
 
-Version 0.9.0 (build 7c687ccf).
+Version 0.10.0 (build 7901a8bf).
 
 ## Install
 
@@ -12,7 +12,7 @@ Paste this into the Code tab of Claude Desktop, or into another AI agent that ca
 ```text
 Install the knowledge bank from https://github.com/larjen/brainception for me:
 1. Check that Python 3.9 or later is installed, and tell me how to install it if it is missing. Check also whether Git is installed; Git is optional.
-2. Ask me my first name and where the new bank is to live, and suggest a folder in my home folder named `<first name>-brainception`, in lower case with only a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other accents are dropped), so the name is safe on every system. With Git, clone the repository there; without Git, download the repository as a ZIP file and unpack it there.
+2. Ask me my first name and where the new bank is to live, and suggest a folder in my home folder named `<first name>-brainception`, in lower case with only a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other accents are dropped), so the name is safe on every system. With Git, clone the repository there; without Git, download the repository as a ZIP file and unpack it with Python (`python -m zipfile -e <file> <folder>`), which keeps the file names on every system; the ZIP file holds one top folder, and its content is what goes in the new folder.
 3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.
 4. When it is done, tell me to open that folder for all later work with the bank.
 ```

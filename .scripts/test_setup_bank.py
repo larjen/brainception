@@ -4,6 +4,7 @@
 The blank brain is this bank exported with export_bank.py. Setup runs in the copy, so the scripts it starts belong to
 the blank brain."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -325,6 +326,15 @@ class SetupBank(unittest.TestCase):
         self.assertFalse((self.root / '.agents/skills').exists())
         self.assertTrue(any('.agents/skills' in n for n in out['notes']))
         self.assertEqual(self.validate_errors(), [])
+
+    @unittest.skipUnless(os.name == 'posix', 'only POSIX file systems have an executable bit')
+    def test_a_copy_unpacked_from_a_zip_file_gets_a_hook_that_runs(self):
+        # A ZIP file unpacked with Python loses the executable bit, and Git skips a hook without it with only a hint.
+        hook = self.root / '.githooks/pre-commit'
+        hook.chmod(0o644)
+        r = self.run_script('--owner', 'Owner', '--language', 'en')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(os.access(hook, os.X_OK))
 
     def test_without_git_the_bank_is_set_up_and_validates(self):
         # Git is an option. Without the git command on PATH, setup writes the bank without a repository and

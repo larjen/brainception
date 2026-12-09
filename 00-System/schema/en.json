@@ -380,8 +380,12 @@
   "page_seen": "\\b(?<!not )(?:seen|viewed|looked at|read from|inspected|examined)\\b[^.]{0,40}\\b(?:page images?|as an image|as images|the image|rendering|rendered page)\\b|\\b(?:page image|rendered page)\\b[^.]{0,20}\\b(?<!not )(?:seen|viewed|inspected|examined)\\b|\\bwhole page (?:was |is |has been )?(?:seen|viewed)\\b",
   "reading_documented": "\\b(?:was|were|been|is|are)(?: (?!to\\b|meant\\b|not\\b|never\\b)\\w+){0,2} read\\b|\\b(?:I|we|has|have)(?: (?!to\\b|should\\b|must\\b|can\\b|could\\b|will\\b|not\\b|never\\b)\\w+){0,2} read\\b|\\bread in (?:full|its entirety|part|excerpts)\\b",
   "documentation_section": "(?ms-i:^## [^\\n]*(?:\\b[Cc]hecks?\\b|\\b[Hh]istory\\b)[^\\n]*$.*?(?=^## |\\Z))",
-  "premise_before_link": "builds? on|rests? on|as described in|follows? from|since|because"
+  "premise_before_link": "builds? on|rests? on|as described in|follows? from|since|because",
+  "location_word": "pdf page|page|pages|p\\.|pp\\.|paragraph|section|chapter|appendix|table|figure|line",
+  "timecode_word": "timecode",
+  "byline_word": "by|written by|authors?"
  },
+ "letters": {},
  "terms": {
   "-candidate": "-candidate",
   "-candidate-jpeg-": "-candidate-jpeg-",

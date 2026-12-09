@@ -381,7 +381,9 @@ def guide(dest, spec, version, based_on=None, build=None):
                   '2. Ask me my first name and where the new bank is to live, and suggest a folder in my home folder named '
                   '`<first name>-%s`, in lower case with only a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other '
                   'accents are dropped), so the name is safe on every system. With Git, clone the repository there; without '
-                  'Git, download the repository as a ZIP file and unpack it there.' % folder_suffix,
+                  'Git, download the repository as a ZIP file and unpack it with Python (`python -m zipfile -e <file> <folder>`), '
+                  'which keeps the file names on every system; the ZIP file holds one top folder, and its content is what goes '
+                  'in the new folder.' % folder_suffix,
                   '3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.',
                   '4. When it is done, tell me to open that folder for all later work with the bank.',
                   '```', '',

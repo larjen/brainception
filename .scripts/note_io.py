@@ -165,7 +165,8 @@ def load(text):
     return {},text
 
 def slug(s):
-    s=s.lower().replace('æ','ae').replace('ø','oe').replace('å','aa')
+    import bank_schema  # here, not at the top: bank_schema is read by programs that never read a note
+    s=bank_schema.letters(s.lower())
     return re.sub('[^a-z0-9]+','-',unicodedata.normalize('NFKD',s).encode('ascii','ignore').decode()).strip('-')[:90]
 
 def dump(meta,body): return ('---\n'+front_matter(meta)+'---\n'+'\n'.join(line.rstrip() for line in body.rstrip().splitlines())+'\n').encode()

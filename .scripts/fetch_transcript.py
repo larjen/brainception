@@ -74,7 +74,7 @@ def missing_items(p):
 
 
 def slug(s):
-    s = unicodedata.normalize('NFKD', s.casefold()).replace('æ', 'ae').replace('ø', 'oe').replace('å', 'aa')
+    s = bank_schema.letters(unicodedata.normalize('NFKD', s.casefold()))
     s = ''.join(c for c in s if not unicodedata.combining(c))
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:80]
 

@@ -27,7 +27,7 @@ PAGES = {'README', 'Purpose', 'Voice'}
 EXAMPLES = {'A', 'B', 'x', 'Log', 'Start', '...'}  # names used as examples
 
 # Danish that stays in an English bank: letters to check after OCR and Obsidian's menu.
-DANISH_EXAMPLES = ('æ/ø/å', 'Bogmærk den aktive fane')
+DANISH_EXAMPLES = ('Bogmærk den aktive fane',)
 
 # Danish words that could stand as keys and are not English words.
 DANISH_IN_KEYS = set('''aendret afklaret afsnit antal beskrivelse beslutninger bilag billede dato dokument dybde ejer ejerens emne emner
