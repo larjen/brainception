@@ -4,7 +4,8 @@
  "title": "Brainception",
  "repository": "https://github.com/larjen/brainception",
  "shown_locale": "en",
- "version": "2026-12-09.db81f694",
+ "version": "0.9.0",
+ "build": "7c687ccf",
  "modules": {
   "pdf": 22,
   "fetchers": 6,
@@ -14039,7 +14040,7 @@
    ]
   },
   ".scripts/update_bank.py": {
-   "sha256": "d83d3e86f0c212a012226a5df8e4f29dfbd16fc3e2e94ce5b91967a2052593e0",
+   "sha256": "b62cb5fbf5c5117010b0e3f5bd2d433e2b0c985d28ba8fb2aca1137a127842bf",
    "places": [
     [
      1098,

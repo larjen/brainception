@@ -3,7 +3,7 @@
 
 A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
 
-Version 2026-12-09.db81f694.
+Version 0.9.0 (build 7c687ccf).
 
 ## Install
 

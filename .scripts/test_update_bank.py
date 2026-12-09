@@ -360,7 +360,8 @@ class UpdateBank(unittest.TestCase):
         q = self.new / skill
         q.write_text(q.read_text(encoding='utf-8') + added, encoding='utf-8')
         before = (self.root / skill).read_text(encoding='utf-8')
-        based_on = json.loads((base / '00-System/export.json').read_text(encoding='utf-8'))['version']
+        based_on = '2026-01-02.0a1b2c3d'  # a dated version has no tag, so nothing is fetched from the network
+        self.set_version(base, based_on)
         self.set_version(self.new, NEW_VERSION, source_locale='en', shown_locale=None, rendered=None, based_on=based_on)
         self.assertIn('--base', self.check(ok=False)['error'])  # a dated base has no tag to fetch
         out = self.update('--check', '--from', str(self.new), '--base', str(base))

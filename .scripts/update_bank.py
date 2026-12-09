@@ -432,7 +432,11 @@ def base_for(root, meta, base_source=None, repository=None):
         raise UpdateError('this bank names no public repository to fetch version %s from; give a copy of it with '
                           '--base <folder or zip>' % named)
     else:
-        files, _, _ = read_zip(download(repository, versions.tag(named)))
+        try:
+            files, _, _ = read_zip(download(repository, versions.tag(named)))
+        except UpdateError as e:
+            raise UpdateError('the copy builds on version %s, which could not be fetched by its tag (%s); give a copy of '
+                              'that version with --base <folder or zip>' % (named, e))
         where = '%s at %s' % (repository, versions.tag(named))
     base_meta, base_version = read_record(files)
     if named and base_version != named:
