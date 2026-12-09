@@ -27,6 +27,7 @@ def record_failure(path, error):
 
 def extract(pdf):
     from pypdf import PdfReader
+    import pdf_limits; pdf_limits.raise_parsing_limit()
     reader=PdfReader(pdf)
     if reader.is_encrypted and not reader.decrypt(''):
         raise ValueError('The PDF needs a password; the original is not changed')

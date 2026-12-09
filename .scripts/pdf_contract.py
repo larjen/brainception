@@ -282,6 +282,7 @@ def inspect_reading(root, path, data=None, body=None):
     if type(count) is not int or count < 1 or set(reviews) != {str(i) for i in range(1, count + 1)}:
         raise ValueError('The page review does not cover all PDF pages')
     from pypdf import PdfReader
+    import pdf_limits; pdf_limits.raise_parsing_limit()
     pdf = PdfReader(str(original))
     if pdf.is_encrypted and not pdf.decrypt(''):
         raise ValueError('The PDF cannot be opened without a password')

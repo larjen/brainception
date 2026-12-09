@@ -55,6 +55,7 @@ def front_text(front):
  return note_io.front_matter(front)
 def pdf_facts(path):
  from pypdf import PdfReader
+ import pdf_limits; pdf_limits.raise_parsing_limit()
  r=PdfReader(str(path))
  if r.is_encrypted and not r.decrypt(''):return {'encrypted':True}
  pages=[len((x.extract_text() or '').strip()) for x in r.pages]
@@ -174,6 +175,7 @@ def read_sections(f):
  ext=f.suffix.lower()
  if ext=='.pdf':
   from pypdf import PdfReader
+  import pdf_limits; pdf_limits.raise_parsing_limit()
   r=PdfReader(str(f));secs=[];poor=[]
   for i,p in enumerate(r.pages,1):
    t=(p.extract_text() or '').strip()

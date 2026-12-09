@@ -400,6 +400,7 @@
   ".archive/history/notes/": ".archive/historik/noter/",
   ".archive/trash": ".archive/papirkurv",
   ".local": ".lokal",
+  ".local/contribution": ".lokal/bidrag",
   ".local/update": ".lokal/opdatering",
   ".local/work": ".lokal/arbejde",
   ".local/work/fetched": ".lokal/arbejde/hentet",

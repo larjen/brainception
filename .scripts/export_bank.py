@@ -24,7 +24,13 @@ sources, history or local environments. In the copy it
   to begin, every skill and the modules of the export list; when the list names a public `repository`, a text to paste
   into an agent that installs the brain from it, and export.json names the repository for setup), and LICENSE (MIT, with the neutral holder from the list); setup replaces the README
   with the bank's front page,
-- gives the copy a version in export.json: the date and a checksum of what was copied,
+- gives the copy a version in export.json: the number in the export list (`version`, major.minor.revision; see
+  versions.py) and a `build`, a checksum of what was copied; a bank whose list has no number yet gets the date and
+  the checksum as its version, the form from before the brain had numbers,
+- names in export.json, as `based_on`, the version this bank itself was installed from or last updated to, when it was
+  installed from an export, so a bank that receives the copy can tell what was changed since that version,
+- takes along, with `--notes <file>`, a short note on what was improved and why, as CONTRIBUTION.md; the note is text
+  the owner hands over, so it is scanned like everything else,
 
 and then scans the copy for the owner's name, each part of it, aliases and id, the Git remote and its account, the Git
 author, the machine's user name, the bank folder's name and e-mail addresses (`finds`; the list's public repository
@@ -41,7 +47,21 @@ Before the first file is copied the export checks that every selected file is on
 read cannot be scanned) and has no uncommitted changes, so the copy can be traced to one commit. The result names that
 commit and `manifest_sha256`, one checksum over the whole copy; both go in the bank's log, never in the copy.
 
+With `--zip <file>` the finished copy is also packed as one ZIP file, to hand improvements back to the bank the brain
+came from or on to another bank. The file is written only when the scan found nothing, and never from a trial of
+uncommitted work. update_bank.py reads such a file with `--check --from <zip>`.
+
+The bank that publishes raises the number before it exports (`--bump`, then a commit). With `--previous <folder>` the
+export compares the copy with the last published version and says which part the changes call for: minor when schema
+names were changed or dropped or a file was added or removed, revision otherwise. It never calls for a major: that
+part is raised only on the owner's word. A number that is not above the previous one, or a change of schema names
+with only a new revision, is a find (`version_finds`): exit code 1, and the copy is not to be published.
+
   python3 .scripts/export_bank.py --dest <new folder outside the bank>
+  python3 .scripts/export_bank.py --dest <new folder> --zip <new file>.zip [--notes <file>]   # improvements to hand over
+  python3 .scripts/export_bank.py --set-version 0.9.0          # give the brain its number in the export list, and stop
+  python3 .scripts/export_bank.py --bump major|minor|revision  # raise the number in the export list, and stop
+  python3 .scripts/export_bank.py --dest <new folder> --previous <folder with the last published version>
   python3 .scripts/export_bank.py --dest <scratch folder> --working-tree     # a trial of uncommitted work, never to hand over
   python3 .scripts/export_bank.py --manifest <export folder>                 # the folder's checksum, to compare with the log
   python3 .scripts/export_bank.py --trial-name <export folder>               # an invented owner for the trial setup
@@ -58,12 +78,18 @@ import sys
 import unicodedata
 from pathlib import Path
 
+import zipfile
+
 import yaml
 
 import bank_schema
+import versions
 
 ROOT = Path(__file__).resolve().parents[1]
 LIST = '.scripts/export_list.json'
+EXPORT = '00-System/export.json'
+NOTES = 'CONTRIBUTION.md'
+MAX_NOTES = 100 * 2 ** 10
 EMAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 SAFE_EMAIL = re.compile(r'@(?:example\.(?:org|com|net)|anthropic\.com)$')
 
@@ -331,7 +357,7 @@ def skill_rows(dest):
     return rows
 
 
-def guide(dest, spec, version):
+def guide(dest, spec, version, based_on=None, build=None):
     """The page a person reads before the first start: what this is, what it needs, how to begin and what is in it.
     Written in English, the shared system language, from the copy itself, so it never names more than the copy holds."""
     module_of = {p: name for name, files in spec['module_files'].items() for p in files}
@@ -343,7 +369,7 @@ def guide(dest, spec, version):
              'A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy '
              'holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or '
              'settings; they come when the owner sets it up.', '',
-             'Version %s.' % version, '']
+             'Version %s%s.' % (version, ' (build %s)' % build if build else '') + (' Based on version %s.' % based_on if based_on else ''), '']
     if repository:
         # One text to paste into an agent that can run commands; it fetches the brain itself, so nothing is downloaded by hand.
         lines += ['## Install', '',
@@ -447,13 +473,122 @@ def rendered(dest, source, shown):
     return out
 
 
-def export(root, dest, date=None, working_tree=True):
+def based_on(root):
+    """The version this bank was installed from or last updated to, or None in a bank that was not installed from an
+    export. It is the name of a published version and says nothing about the owner."""
+    try:
+        version = json.loads((Path(root) / EXPORT).read_text(encoding='utf-8'))['version']
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return version if versions.valid(version) else None
+
+
+def set_number(root, number=None, part=None):
+    """Give the brain its number in the export list, or raise the named part of it. Writes only the list; the owner
+    commits it before the export."""
+    p = Path(root) / LIST
+    spec = json.loads(p.read_text(encoding='utf-8'))
+    current = spec.get('version')
+    if part:
+        if not versions.numbered(current):
+            raise ExportError('the export list has no number to raise; give the first one with --set-version <major.minor.revision>')
+        number = versions.bump(current, part)
+    elif not versions.numbered(number):
+        raise ExportError('not a number of the form major.minor.revision: %r' % number)
+    elif versions.numbered(current) and versions.key(number) <= versions.key(current):
+        raise ExportError('%s is not above the current %s' % (number, current))
+    spec = {k: spec[k] for k in ('about', 'title')} | {'version': number} | {k: v for k, v in spec.items() if k not in ('about', 'title', 'version')} \
+        if 'about' in spec and 'title' in spec else dict(spec, version=number)
+    p.write_text(json.dumps(spec, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    return {'version': number, 'previous': current, 'written': LIST, 'next': 'commit the export list, then export'}
+
+
+def compare_previous(dest, previous):
+    """What the copy changed since the last published version, and whether its number says so: (result, finds)."""
+    import update_bank
+    dest, previous = Path(dest), Path(previous)
+    old, new = (json.loads((t / EXPORT).read_text(encoding='utf-8')) for t in (previous, dest))
+    own = {'README.md', 'LICENSE', EXPORT, NOTES}
+    files = lambda t: {p.relative_to(t).as_posix() for p in t.rglob('*') if p.is_file() and '.git' not in p.relative_to(t).parts} - own
+    a, b = files(previous), files(dest)
+    schema = sorted({c for lang in bank_schema.available_locales(dest) if lang in bank_schema.available_locales(previous)
+                     for c in update_bank.schema_changes(previous, dest, lang)})
+    differ = sorted(rel for rel in a & b if (previous / rel).read_bytes() != (dest / rel).read_bytes())
+    calls_for = 'minor' if schema or a ^ b else 'revision' if differ else None  # a major is the owner's word, never a rule
+    result = {'previous_version': old.get('version'), 'calls_for': calls_for, 'schema_changes': schema,
+              'added': sorted(b - a), 'removed': sorted(a - b), 'changed': len(differ)}
+    finds = []
+    if versions.numbered(old.get('version')):
+        raised = versions.needed_bump(old['version'], new.get('version'))
+        result['raised'] = raised
+        if raised is None:
+            finds.append('the version %s is not above the previous %s' % (new.get('version'), old['version']))
+        elif schema and raised == 'revision':
+            finds.append('schema names were changed or dropped, which calls for at least a new minor, but the number only raises '
+                         'the revision: ' + '; '.join(schema))
+    return result, finds
+
+
+def read_notes(path):
+    """The text of a note on what was improved, checked before the first file is copied."""
+    path = Path(path).expanduser()
+    if not path.is_file():
+        raise ExportError('no such notes file: %s' % path)
+    if path.stat().st_size > MAX_NOTES:
+        raise ExportError('the notes file is larger than %d KiB; it is a short note, not a document' % (MAX_NOTES // 2 ** 10))
+    try:
+        return path.read_text(encoding='utf-8')
+    except UnicodeDecodeError:
+        raise ExportError('the notes file is not text and cannot be scanned: %s' % path)
+
+
+def check_zip_target(root, dest, target):
+    """Where the ZIP file may be written: a new file outside the bank and outside the copy it packs."""
+    root, dest, target = Path(root).resolve(), Path(dest).resolve(), Path(target).expanduser().resolve()
+    if target == root or target.is_relative_to(root):
+        raise ExportError('the ZIP file must be outside the bank')
+    if target == dest or target.is_relative_to(dest):
+        raise ExportError('the ZIP file must be outside the folder it packs')
+    if target.exists():
+        raise ExportError('the ZIP file exists already: %s' % target)
+    if not target.parent.is_dir():
+        raise ExportError('the folder for the ZIP file does not exist: %s' % target.parent)
+    return target
+
+
+def pack(dest, target, top):
+    """Pack an export folder as one ZIP file with a single top folder, and return the file's SHA-256. Links are left
+    out; an export holds none. The mode of each file is kept, so the hook stays executable where the file is unpacked."""
+    dest, target = Path(dest), Path(target)
+    with zipfile.ZipFile(target, 'x', zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(dest.rglob('*')):
+            if p.is_file() and not p.is_symlink():
+                z.write(p, '%s/%s' % (top, p.relative_to(dest).as_posix()))
+    return hashlib.sha256(target.read_bytes()).hexdigest()
+
+
+def top_folder(title, version):
+    """The folder a packed export unpacks to: the title in a form every file system takes, and the version."""
+    return '%s-%s' % (re.sub('[^a-z0-9]+', '-', (title or 'brain').lower()).strip('-') or 'brain', version)
+
+
+def export(root, dest, date=None, working_tree=True, notes=None, zip_file=None, previous=None):
     root, dest = Path(root).resolve(), Path(dest).resolve()
     if dest == root or dest.is_relative_to(root):
         raise ExportError('the destination must be outside the bank')
     if dest.exists() and any(dest.iterdir()):
         raise ExportError('the destination exists and is not empty')
+    notes_text = read_notes(notes) if notes else None
+    if previous and not (Path(previous) / EXPORT).is_file():
+        raise ExportError('--previous is not an export of the brain: %s holds no %s' % (previous, EXPORT))
+    if zip_file:
+        if working_tree:
+            raise ExportError('--zip packs a copy to hand over, and a trial of uncommitted work is never handed over')
+        zip_file = check_zip_target(root, dest, zip_file)
     files, spec = selection(root, working_tree)
+    number = spec.get('version')
+    if number is not None and not versions.numbered(number):
+        raise ExportError('`version` in the export list is not of the form major.minor.revision: %r' % number)
     date = date or datetime.date.today().isoformat()
     for rel in files:
         target = dest / rel
@@ -489,6 +624,9 @@ def export(root, dest, date=None, working_tree=True):
     (dest / bank_schema.TYPES).write_text(json.dumps(types, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     source = bank_schema.schema_locale(root)
     meta = {'source_locale': source, 'exported': date}
+    base = based_on(root)
+    if base:
+        meta['based_on'] = base  # a receiving bank compares the copy with this version to see what was changed
     if spec.get('title'):
         meta['title'] = spec['title']  # setup proposes the folder '<first name>-<title>' (setup_bank.folder_name)
     if spec.get('repository'):
@@ -503,20 +641,33 @@ def export(root, dest, date=None, working_tree=True):
         meta['shown_locale'] = bank_schema.DEFAULT_LOCALE
     # A licence, and one version over what was copied, so a receiver of two exports can tell them apart. The version is
     # the date and a checksum of the copy before these three files; the commit stays in the bank's log.
+    if notes_text is not None:
+        (dest / NOTES).write_text(strip_references(notes_text), encoding='utf-8')  # before the version, so it covers the note
     (dest / 'LICENSE').write_text(MIT % dict(year=date[:4], holder=spec.get('licence_holder') or 'The contributors'), encoding='utf-8')
-    meta['version'] = '%s.%s' % (date, manifest(dest)[:8])
+    build = manifest(dest)[:8]
+    if number:
+        meta['version'], meta['build'] = number, build
+    else:
+        meta['version'] = '%s.%s' % (date, build)  # a bank whose export list has no number yet
     meta['modules'] = {name: len(files) for name, files in spec['module_files'].items()}
     # export.json keeps the order setup and the tests know: the places of the names last.
     meta = {k: meta[k] for k in sorted(meta, key=lambda k: k == 'rendered')}
     (dest / '00-System/export.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    (dest / 'README.md').write_text(guide(dest, spec, meta['version']), encoding='utf-8')
+    (dest / 'README.md').write_text(guide(dest, spec, meta['version'], base, meta.get('build')), encoding='utf-8')
     finds = scan(dest, traces(root), [spec.get('repository')])
     name_finds = scan_names(dest, content_names(root), set(spec.get('common_names', [])))
     r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', 'HEAD'], cwd=root, capture_output=True, text=True)
     head = r.stdout.strip() if r.returncode == 0 else 'no commit'  # a new bank before its first commit
+    name = versions.ident(meta['version'], meta.get('build'))
+    compared, version_finds = compare_previous(dest, previous) if previous else (None, [])
+    packed = {}
+    if zip_file and not (finds or name_finds or version_finds):  # a copy with finds is not to be shared, so it is not packed
+        packed = {'zip': str(zip_file), 'zip_sha256': pack(dest, zip_file, top_folder(spec.get('title'), name))}
+    if previous:
+        packed.update(since_previous=compared, version_finds=version_finds)
     return {'dest': str(dest), 'files': sum(p.is_file() for p in dest.rglob('*')), 'source_locale': meta['source_locale'], 'excluded': spec['exclude'],
             'excluded_files': spec['excluded_files'], 'texts_dropped': len(dropped),
-            'version': meta['version'], 'modules': meta['modules'],
+            'version': meta['version'], 'build': meta.get('build'), 'ident': name, 'based_on': base, 'notes': notes_text is not None, **packed, 'modules': meta['modules'],
             # For the bank's own log, never for the copy: the commit the export was made from and one checksum over the copy.
             'commit': head + (' with uncommitted changes' if uncommitted(root, files) else ''), 'manifest_sha256': manifest(dest),
             'finds': finds, 'name_finds': name_finds}
@@ -546,6 +697,11 @@ def main():
     ap.add_argument('--root', type=Path, default=ROOT)
     ap.add_argument('--working-tree', action='store_true',
                     help='copy the files as they are on disk, also with uncommitted changes; for trials and tests, never for an export to hand over')
+    ap.add_argument('--notes', type=Path, metavar='FILE', help='a short note on what was improved and why; goes into the copy as %s and is scanned' % NOTES)
+    ap.add_argument('--zip', dest='zip_file', type=Path, metavar='FILE', help='also pack the copy as this new ZIP file outside the bank; written only when the scan finds nothing')
+    ap.add_argument('--previous', type=Path, metavar='FOLDER', help='the last published version, to say which part of the number the changes call for')
+    ap.add_argument('--set-version', metavar='NUMBER', help='give the brain its number (major.minor.revision) in the export list, and stop')
+    ap.add_argument('--bump', choices=versions.PARTS, help='raise that part of the number in the export list, and stop')
     ap.add_argument('--manifest', type=Path, metavar='FOLDER', help='print the checksum of an export folder, to compare with the log, and stop')
     ap.add_argument('--trial-name', type=Path, metavar='FOLDER', help='print an invented owner name that occurs nowhere in the export folder, and stop')
     a = ap.parse_args()
@@ -555,15 +711,22 @@ def main():
     if a.manifest:
         print(json.dumps({'folder': str(a.manifest), 'manifest_sha256': manifest(a.manifest)}, indent=1))
         return
+    if a.set_version or a.bump:
+        try:
+            print(json.dumps(set_number(a.root, a.set_version, a.bump), ensure_ascii=False, indent=1))
+        except ExportError as e:
+            print(json.dumps({'error': str(e)}, ensure_ascii=False, indent=1))
+            sys.exit(1)
+        return
     if not a.dest:
         ap.error('--dest is required')
     try:
-        out = export(a.root, a.dest, working_tree=a.working_tree)
+        out = export(a.root, a.dest, working_tree=a.working_tree, notes=a.notes, zip_file=a.zip_file, previous=a.previous)
     except ExportError as e:
         print(json.dumps({'error': str(e)}, ensure_ascii=False, indent=1))
         sys.exit(1)
     print(json.dumps(out, ensure_ascii=False, indent=1))
-    sys.exit(1 if out['finds'] or out['name_finds'] else 0)
+    sys.exit(1 if out['finds'] or out['name_finds'] or out.get('version_finds') else 0)
 
 
 if __name__ == '__main__':

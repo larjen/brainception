@@ -70,9 +70,11 @@ class ExportBank(unittest.TestCase):
         self.assertTrue(licence.startswith('MIT License'))
         self.assertIn(spec['licence_holder'], licence)
         meta = json.loads((d / '00-System/export.json').read_text(encoding='utf-8'))
-        self.assertRegex(meta['version'], r'^\d{4}-\d\d-\d\d\.[0-9a-f]{8}$')
+        import versions
+        self.assertTrue(versions.valid(meta['version']), meta['version'])
+        self.assertEqual(result['ident'], versions.ident(meta['version'], meta.get('build')))
         self.assertEqual(meta['version'], result['version'])
-        self.assertIn('Version %s.' % meta['version'], guide)
+        self.assertIn('Version %s (build %s).' % (meta['version'], meta['build']) if meta.get('build') else 'Version %s.' % meta['version'], guide)
         if spec.get('title'):
             # Setup proposes the folder '<first name>-<title>', and the README names the same pattern.
             self.assertEqual(meta['title'], spec['title'])
@@ -266,6 +268,118 @@ class ExportBank(unittest.TestCase):
                     with unittest.mock.patch.object(render_locale, 'script_files', lambda root: []):
                         with self.assertRaisesRegex(export_bank.ExportError, 'x.md'):
                             export_bank.rendered(dest, meta['source_locale'], 'en')
+
+    def test_based_on_is_the_version_the_bank_was_installed_from(self):
+        # A bank installed from an export names that version in what it exports, so a receiver can tell what was changed.
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            self.assertIsNone(export_bank.based_on(t))  # a bank that was not installed from an export
+            (t / '00-System').mkdir()
+            record = t / '00-System/export.json'
+            for content in ('not json', '[]', '{}', '{"version": 7}', '{"version": "2026-01-02"}', '{"version": "../../x"}'):
+                record.write_text(content, encoding='utf-8')
+                self.assertIsNone(export_bank.based_on(t), content)
+            record.write_text('{"version": "2026-01-02.0a1b2c3d", "based_on": "2025-12-31.ffffffff"}', encoding='utf-8')
+            self.assertEqual(export_bank.based_on(t), '2026-01-02.0a1b2c3d')  # its own version, not what that was based on
+            record.write_text('{"version": "0.9.0", "build": "0a1b2c3d"}', encoding='utf-8')
+            self.assertEqual(export_bank.based_on(t), '0.9.0')  # the number of the published version; the build is the copy's own
+        result, meta = json.loads(self.result.stdout), json.loads((self.dest / '00-System/export.json').read_text(encoding='utf-8'))
+        self.assertEqual(result['based_on'], export_bank.based_on(ROOT))
+        self.assertEqual(meta.get('based_on'), export_bank.based_on(ROOT))
+        self.assertNotIn('"based_on": null', (self.dest / '00-System/export.json').read_text(encoding='utf-8'))
+        guide = export_bank.guide(self.dest, {'module_files': {}, 'modules': {}}, '2026-01-03.00000000', '2026-01-02.0a1b2c3d')
+        self.assertIn('Version 2026-01-03.00000000. Based on version 2026-01-02.0a1b2c3d.', guide)
+
+    def test_the_number_calls_for_the_part_the_changes_need(self):
+        import versions
+        self.assertEqual([versions.bump('0.9.3', p) for p in versions.PARTS], ['1.0.0', '0.10.0', '0.9.4'])
+        self.assertLess(versions.key('2099-12-31.ffffffff'), versions.key('0.0.1'))  # every dated version is older
+        self.assertLess(versions.key('0.9.0'), versions.key('0.10.0'))
+        self.assertEqual((versions.tag('0.9.0'), versions.tag('2026-01-02.0a1b2c3d')), ('v0.9.0', None))
+        for bad in ('1.0', '01.2.3', '1.2.3.4', 'v1.2.3', '1.2.3-beta', '', None):
+            self.assertFalse(versions.valid(bad), bad)
+        self.assertFalse(versions.valid_ident('0.9.0') or versions.valid_ident('../x-0a1b2c3d'))
+        with tempfile.TemporaryDirectory() as t:
+            old, new = Path(t) / 'old', Path(t) / 'new'
+            def copy(tree, version, files, folder='10-Sources'):
+                for rel, text in files.items():
+                    (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (tree / rel).write_text(text, encoding='utf-8')
+                (tree / '00-System/schema').mkdir(parents=True, exist_ok=True)
+                (tree / '00-System/schema/en.json').write_text(json.dumps({'folders': {'sources': folder}}), encoding='utf-8')
+                (tree / '00-System/types.json').write_text('{"types": ["a"], "relations": []}', encoding='utf-8')
+                (tree / '00-System/export.json').write_text(json.dumps({'version': version, 'build': '0a1b2c3d'}), encoding='utf-8')
+            def compared(version, files, folder='10-Sources'):
+                shutil.rmtree(new, ignore_errors=True)
+                copy(new, version, files, folder)
+                return export_bank.compare_previous(new, old)
+            copy(old, '0.9.0', {'a.py': 'x\n'})
+            self.assertEqual(compared('0.9.1', {'a.py': 'y\n'})[0]['calls_for'], 'revision')
+            result, finds = compared('0.9.1', {'a.py': 'x\n', 'b.py': 'x\n'})
+            self.assertEqual((result['calls_for'], result['raised'], result['added'], finds), ('minor', 'revision', ['b.py'], []))  # the owner's call
+            # Changed schema names call for at least a minor; a major is the owner's word and never asked for by a rule.
+            result, finds = compared('0.9.1', {'a.py': 'x\n'}, folder='10-Material')
+            self.assertEqual(result['calls_for'], 'minor')
+            self.assertIn('at least a new minor', finds[0])
+            self.assertEqual(compared('0.10.0', {'a.py': 'x\n'}, folder='10-Material')[1], [])
+            self.assertEqual(compared('1.0.0', {'a.py': 'x\n'}, folder='10-Material')[1], [])
+            self.assertIn('not above', compared('0.9.0', {'a.py': 'y\n'})[1][0])
+
+    def test_notes_are_text_of_limited_size(self):
+        self.assertFalse(json.loads(self.result.stdout)['notes'])
+        self.assertFalse((self.dest / export_bank.NOTES).exists())
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / 'ok.md').write_text('A café note.\n', encoding='utf-8')
+            self.assertEqual(export_bank.read_notes(t / 'ok.md'), 'A café note.\n')
+            (t / 'binary').write_bytes(b'\xff\xfe\x00')
+            (t / 'large.md').write_text('x' * (export_bank.MAX_NOTES + 1), encoding='utf-8')
+            for bad in ('missing.md', 'binary', 'large.md'):
+                with self.assertRaises(export_bank.ExportError, msg=bad):
+                    export_bank.read_notes(t / bad)
+            # The notes are checked before the first file is copied, so a refusal leaves the destination empty.
+            with self.assertRaises(export_bank.ExportError):
+                export_bank.export(ROOT, t / 'copy', notes=t / 'missing.md')
+            self.assertFalse((t / 'copy').exists())
+
+    def test_packed_copy_is_read_by_the_update(self):
+        # One ZIP file with a single top folder, which update_bank.py reads as it reads a download.
+        import update_bank
+        import zipfile
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            copy = t / 'copy'
+            for rel, text in (('AGENTS.md', '# Brain\n'), ('00-System/export.json', '{}\n'), ('.githooks/pre-commit', '#!/bin/sh\n'),
+                              (export_bank.NOTES, 'A note.\n'), ('.scripts/a.py', 'pass\n')):
+                (copy / rel).parent.mkdir(parents=True, exist_ok=True)
+                (copy / rel).write_text(text, encoding='utf-8')
+            (copy / '.githooks/pre-commit').chmod(0o755)
+            top = export_bank.top_folder('Brain – Ception!', '2026-01-02.0a1b2c3d')
+            self.assertEqual(top, 'brain-ception-2026-01-02.0a1b2c3d')
+            self.assertEqual(export_bank.top_folder(None, 'v'), 'brain-v')
+            digest = export_bank.pack(copy, t / 'copy.zip', top)
+            self.assertEqual(digest, hashlib.sha256((t / 'copy.zip').read_bytes()).hexdigest())
+            with zipfile.ZipFile(t / 'copy.zip') as z:
+                self.assertEqual({i.filename.split('/')[0] for i in z.infolist()}, {top})
+                self.assertTrue(z.getinfo(top + '/.githooks/pre-commit').external_attr >> 16 & 0o100)
+            files, left, links = update_bank.read_zip((t / 'copy.zip').read_bytes())
+            self.assertEqual(files['AGENTS.md'], b'# Brain\n')
+            self.assertEqual(set(files), {'AGENTS.md', '00-System/export.json', '.githooks/pre-commit', '.scripts/a.py'})
+            self.assertEqual((left, links), ([export_bank.NOTES], []))  # the note is read by a person, never written into a bank
+            with self.assertRaises(FileExistsError):
+                export_bank.pack(copy, t / 'copy.zip', top)
+
+    def test_zip_file_is_new_outside_the_bank_and_never_from_a_trial(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / 'old.zip').write_text('x', encoding='utf-8')
+            for bad in (ROOT / 'x.zip', t / 'copy' / 'x.zip', t / 'old.zip', t / 'no-such-folder' / 'x.zip'):
+                with self.assertRaises(export_bank.ExportError, msg=str(bad)):
+                    export_bank.check_zip_target(ROOT, t / 'copy', bad)
+            self.assertEqual(export_bank.check_zip_target(ROOT, t / 'copy', t / 'new.zip'), (t / 'new.zip').resolve())
+            with self.assertRaisesRegex(export_bank.ExportError, 'never handed over'):
+                export_bank.export(ROOT, t / 'copy', working_tree=True, zip_file=t / 'new.zip')
+            self.assertFalse((t / 'copy').exists() or (t / 'new.zip').exists())
 
     def test_refuses_a_destination_inside_the_bank_or_not_empty(self):
         with self.assertRaises(export_bank.ExportError):

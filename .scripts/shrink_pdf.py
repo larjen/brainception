@@ -32,6 +32,7 @@ try:
  import pikepdf
  from PIL import Image
  from pypdf import PdfReader
+ import pdf_limits; pdf_limits.raise_parsing_limit()
 except ImportError as e:
  if not {'-h','--help'}&set(sys.argv[1:]):sys.exit('%s is missing. Install: python -m pip install -r .scripts/requirements-pdf.txt'%e.name)  # the help needs no packages
 R=Path(__file__).resolve().parents[1]

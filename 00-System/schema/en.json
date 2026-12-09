@@ -400,6 +400,7 @@
   ".archive/history/notes/": ".archive/history/notes/",
   ".archive/trash": ".archive/trash",
   ".local": ".local",
+  ".local/contribution": ".local/contribution",
   ".local/update": ".local/update",
   ".local/work": ".local/work",
   ".local/work/fetched": ".local/work/fetched",

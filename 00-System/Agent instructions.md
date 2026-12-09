@@ -3,8 +3,8 @@ id: system-agent-instructions
 type: system
 origin: agent
 method: generated
-created: '2026-12-08'
-updated: '2026-12-08'
+created: '2026-12-09'
+updated: '2026-12-09'
 ---
 # Agent instructions
 

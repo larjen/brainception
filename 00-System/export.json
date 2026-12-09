@@ -1,10 +1,10 @@
 {
  "source_locale": "da",
- "exported": "2026-12-08",
+ "exported": "2026-12-09",
  "title": "Brainception",
  "repository": "https://github.com/larjen/brainception",
  "shown_locale": "en",
- "version": "2026-12-08.53eba4a2",
+ "version": "2026-12-09.db81f694",
  "modules": {
   "pdf": 22,
   "fetchers": 6,
@@ -6484,10 +6484,10 @@
    ]
   },
   ".claude/skills/update-bank/SKILL.md": {
-   "sha256": "5828d5e52f8c525b0a6d6093dd831ea1381f3418f941971fea51bb7a7dc42673",
+   "sha256": "5f60defdd3de305427c7dd3a707b2868a0d704a3d0a2d227d71c3c828eed3b97",
    "places": [
     [
-     3290,
+     3898,
      13,
      [
       "terms",
@@ -6495,7 +6495,7 @@
      ]
     ],
     [
-     7616,
+     8741,
      13,
      [
       "terms",
@@ -6691,7 +6691,7 @@
    ]
   },
   "00-System/Agent instructions.md": {
-   "sha256": "e1ad18c6e3be0d075320c99a2a83e1f0f2516dbb1ffa1f7a85fed998e17b61ef",
+   "sha256": "26b6c8927ad8319162899bab774ad456b086f028a7f918807a911ba624da89a7",
    "places": [
     [
      69,
@@ -6819,7 +6819,7 @@
    ]
   },
   "00-System/Career text.md": {
-   "sha256": "a1043e1436ee1f9e2693048513559ec525f91d65afd538710c2962fcb3802546",
+   "sha256": "01f11c9da8e6e1a5ad7bd6856d575bff77f1c77d6b4129484282f650a1bbaf9d",
    "places": [
     [
      62,
@@ -6885,7 +6885,7 @@
    ]
   },
   "00-System/Navigation in body text.md": {
-   "sha256": "7e47cc39537c7bd2f348f28566ad39db56bebac650be2d14a9f971324c0fa6b8",
+   "sha256": "28bfb9ffdafbbea2b6149fdbc3b4867f9b5d3991149dde585b45cbccfd66195c",
    "places": [
     [
      74,
@@ -7451,7 +7451,7 @@
    ]
   },
   "00-System/Ontology.md": {
-   "sha256": "e05df0bb756d2154cdcb95aac910b7c74b13250a41b3eef6313618b8db00c564",
+   "sha256": "e195e70f0afcfa74ae402e2cb7ecdb05bc67cb16f29026cae7f2777c1729bf2d",
    "places": [
     [
      59,
@@ -10176,7 +10176,7 @@
    ]
   },
   "00-System/PDF source text.md": {
-   "sha256": "6e9dd0cd4465ae149ddf987fa73b8baa46f05840563a4937e6d26055649a5ae0",
+   "sha256": "5a579d02c794b267811152cb7c81994e18270b720b932e0335cb08880482fff4",
    "places": [
     [
      66,
@@ -10710,7 +10710,7 @@
    ]
   },
   "00-System/Project folders.md": {
-   "sha256": "b97dfb4cdccb06fc50982acaf8d7c504e3aab3f291b3d0a8345981a0443f4967",
+   "sha256": "afeee63eff15de7167b1a8fb39b2c5a96e675033fd533c364530ab683d6a90b5",
    "places": [
     [
      66,
@@ -10959,7 +10959,7 @@
    ]
   },
   "00-System/Relation proposals.md": {
-   "sha256": "87d42c68ac2e704591d19abace7d421dc455107ebc5154ab6325c401e429adea",
+   "sha256": "00eba52166e9b09256636f4d9d893424bdfbfab58a33a4e197a29d4e9cf5561a",
    "places": [
     [
      69,
@@ -10981,7 +10981,7 @@
    ]
   },
   "00-System/Source folders.md": {
-   "sha256": "c52f0803fd161ca74b2840fd90e5313106cc12c7be1700dba8dffed88830bb2a",
+   "sha256": "259164962e9039d18c1132c9bdd9a105aab0a3c8e95a8e31db54ddec8e29076b",
    "places": [
     [
      65,
@@ -11246,7 +11246,7 @@
    ]
   },
   "00-System/Theme structure.md": {
-   "sha256": "5c63a7c0d3736af7f628639891c03d1331bdde994401074dd0b7965c3a512211",
+   "sha256": "716c026f7b26562bd2c82a965508149faaf24d0b7306b6345c1db30c41a32250",
    "places": [
     [
      66,
@@ -11318,7 +11318,7 @@
    ]
   },
   "00-System/Workflows.md": {
-   "sha256": "703d6b3de4740344d2ed093e41ce4720a2772154a51af08c2ea08445ac928387",
+   "sha256": "eb075b0a59ec940553d0106c1966989354375be892c15441bcd9e14522f0af19",
    "places": [
     [
      60,
@@ -11771,7 +11771,7 @@
      ]
     ],
     [
-     25681,
+     26704,
      13,
      [
       "terms",
@@ -11995,7 +11995,7 @@
    ]
   },
   ".scripts/create_source_note.py": {
-   "sha256": "918d9beb74ce57c1977017aaf37c1c763fc8dde2dba83d983a88c05ead103c7d",
+   "sha256": "be47670828c7bda0ce4f58b90166208b0f1a58a8772544800ea1e5551c7a5c06",
    "places": [
     [
      237,
@@ -12158,7 +12158,7 @@
      ]
     ],
     [
-     38448,
+     38508,
      15,
      [
       "subfolders",
@@ -12891,7 +12891,7 @@
    ]
   },
   ".scripts/pdf_contract.py": {
-   "sha256": "487d5ca3fef6679d76d130a79e08084a92b6a25990f98efdbaaa05ec4919565a",
+   "sha256": "a228847624292e9045bbcbff9a669ea91698ed5241df59a98488e327b2259827",
    "places": [
     [
      5326,
@@ -12946,7 +12946,7 @@
    ]
   },
   ".scripts/prepare_sources.py": {
-   "sha256": "492f98767f4c900aa6dd55f815066dcbc9fecf90610673198c6317bc2e1cd095",
+   "sha256": "9fc4b6b44083ce6857c33f4cdf80d95ffd9b8c4f665d257f87878900f4eb04ba",
    "places": [
     [
      1045,
@@ -13420,7 +13420,7 @@
    ]
   },
   ".scripts/shrink_pdf.py": {
-   "sha256": "939cf58835461514099a42d045923b203962b7aaddbe8eaf6fdbff208859bb82",
+   "sha256": "f8ca6cda8443539dca5496442d301a9aa74996e1cb213c9eafa537dc0b40e09b",
    "places": [
     [
      738,
@@ -14039,7 +14039,7 @@
    ]
   },
   ".scripts/update_bank.py": {
-   "sha256": "4ea1ea6da69ab7961a4c654a265cf0f190bfb8c462327f8f85b1c9b18c9a33c7",
+   "sha256": "d83d3e86f0c212a012226a5df8e4f29dfbd16fc3e2e94ce5b91967a2052593e0",
    "places": [
     [
      1098,
@@ -14050,7 +14050,7 @@
      ]
     ],
     [
-     2438,
+     3136,
      13,
      [
       "terms",

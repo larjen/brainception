@@ -22,7 +22,14 @@ rules), so every step is built to keep the fetched text data until the owner has
   recorded checksum (a bank installed before checksums were kept) is `unverified` and treated the same way.
 - What the bank fills in itself is kept: the domains, renamed notes and rule dates of the type registry, the bank's
   own lines of the export list, and the rows in the tables of rule notes that hold note titles.
-- Only forward: a version older than the installed one is refused.
+- Only forward: a version older than the installed one is refused. Versions are numbers, major.minor.revision, with
+  a build that tells two copies with the same number apart (versions.py); the dated versions from before the brain had
+  numbers are still read and are older than every number.
+- A copy written with the names of another locale and without places for them (an English bank's export) gets this
+  bank's names from the version it builds on, line by line: that version is fetched by its tag, or given with
+  `--base`. The lines the copy added or changed stand as written and are listed when they hold a schema name
+  (`names_to_review`).
+- A rule note that differs only in the day the export stamped on it is not a change: the bank keeps its own dates.
 - A change of schema names (a folder, heading or field value that existing notes use) stops the update, because the
   notes would have to be converted first.
 - Everything replaced is copied to `.local/update/<version>/backup/` first, and `--rollback` puts it back.
@@ -36,8 +43,9 @@ The script never commits, pushes, installs packages or runs tests; the skill upd
 
   python3 .scripts/update_bank.py --check                      # fetch, prepare and show the plan; writes only under the local folder
   python3 .scripts/update_bank.py --check --from <folder|zip>  # the same from a copy the owner already has
+  python3 .scripts/update_bank.py --check --from <folder|zip> --base <folder|zip>  # a copy without places, and the version it builds on
   python3 .scripts/update_bank.py --diff [<file> ...]          # the difference for the prepared version, as text
-  python3 .scripts/update_bank.py --apply --version <version> [--take <glob> ...]
+  python3 .scripts/update_bank.py --apply --version <prepared_as> [--take <glob> ...]
   python3 .scripts/update_bank.py --rollback <version>
 """
 import argparse
@@ -58,6 +66,7 @@ from urllib.parse import urlsplit
 
 import bank_schema
 import vcs
+import versions
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPORT = '00-System/export.json'
@@ -65,10 +74,9 @@ LIST = '.scripts/export_list.json'
 REPOSITORY = re.compile(r'https://github\.com/[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*')
 HOSTS = {'github.com', 'codeload.github.com'}
 REF = re.compile(r'[A-Za-z0-9][\w./-]*')
-VERSION = re.compile(r'\d{4}-\d{2}-\d{2}\.[0-9a-f]{8}')
 MAX_ZIP, MAX_FILE, MAX_FILES = 50 * 2 ** 20, 5 * 2 ** 20, 5000
 # What a blank brain holds besides the system files; never written into the bank.
-EXPECTED_EXTRA = {'README.md', 'LICENSE'}
+EXPECTED_EXTRA = {'README.md', 'LICENSE', 'CONTRIBUTION.md'}  # the last: a sender's note on improvements (export_bank.py --notes)
 # The system layer, as paths. `[^/]` keeps a pattern to one folder level.
 SYSTEM = [re.compile(p) for p in (
     r'\.scripts/[^/]+\.py', r'\.scripts/requirements[^/]*\.txt', r'\.scripts/export_list\.json',
@@ -283,10 +291,6 @@ def installed(root):
     return meta
 
 
-def version_date(version):
-    return str(version or '')[:10]
-
-
 def fill_tables(new, current):
     """The new text with the rows the bank has written in its tables, table by table by header line. None when a table
     with rows in the bank has no table with the same header in the new text."""
@@ -320,13 +324,23 @@ def fill_tables(new, current):
     return '\n'.join(out)
 
 
-def keep_created(new, current):
-    """A rule note keeps the date it got in this bank; the export stamps both dates with the day it was made."""
+def keep_dates(new, current):
+    """A rule note keeps the dates it has in this bank; the export stamps both with the day it was made. `created` is
+    always the bank's own. `updated` is the bank's own when nothing else in the note differs, so a note the new version
+    did not change is not shown as changed; a note that did change gets the new version's day."""
     if not (new.startswith('---\n') and current.startswith('---\n')):
         return new
-    m = re.search(r'(?m)^created: .*$', current.split('\n---\n', 1)[0])
     head, sep, body = new.partition('\n---\n')
-    return re.sub(r'(?m)^created: .*$', lambda _: m[0], head, count=1) + sep + body if m and sep else new
+    if not sep:
+        return new
+    own = current.split('\n---\n', 1)[0]
+    for field in ('created', 'updated'):
+        m = re.search(r'(?m)^%s: .*$' % field, own)
+        if m:
+            kept = re.sub(r'(?m)^%s: .*$' % field, lambda _: m[0], head, count=1)
+            if field == 'created' or kept + sep + body == current:
+                head = kept
+    return head + sep + body
 
 
 def merge_own(root, tree, today):
@@ -371,18 +385,12 @@ def merge_own(root, tree, today):
     for p in sorted((tree / '00-System').glob('*.md')):
         cur = root / p.relative_to(tree)
         if cur.is_file():
-            p.write_text(keep_created(p.read_text(encoding='utf-8'), cur.read_text(encoding='utf-8')), encoding='utf-8')
+            p.write_text(keep_dates(p.read_text(encoding='utf-8'), cur.read_text(encoding='utf-8')), encoding='utf-8')
     return merged, failed
 
 
-def prepare(root, files, today=None):
-    """Write the fetched files to the update folder's <version>/tree as they would stand in this bank: this bank's names at the
-    recorded places, the bank's name as title, the template sets in place and the bank's own lines kept. Returns
-    (folder, the copy's export record, merged, failed merges, files that are not text)."""
-    import render_locale
-    import setup_bank
-    root = Path(root).resolve()
-    today = today or datetime.date.today().isoformat()
+def read_record(files):
+    """(the export record, its version) of a fetched copy, or an error when it is not an export of the brain."""
     if EXPORT not in files:
         raise UpdateError('the copy holds no %s: it is not an export of the brain' % EXPORT)
     try:
@@ -390,15 +398,112 @@ def prepare(root, files, today=None):
         version = meta['version']
     except (ValueError, KeyError, TypeError):
         raise UpdateError('the copy\'s %s cannot be read or names no version' % EXPORT)
-    if not isinstance(version, str) or not VERSION.fullmatch(version):
-        raise UpdateError('the copy\'s version is not of the form <date>.<checksum>: %r' % version)
-    have = installed(root)
-    if version_date(version) < version_date(have.get('version')):
-        raise UpdateError('the copy is version %s, older than the installed %s; an update only goes forward'
-                          % (version, have.get('version')))
+    if not isinstance(meta, dict) or not versions.valid(version):
+        raise UpdateError('the copy\'s version is not a number of the form major.minor.revision: %r' % (version,))
+    if versions.numbered(version) and not versions.valid_build(meta.get('build')):
+        raise UpdateError('the copy\'s %s names version %s without a build' % (EXPORT, version))
+    return meta, version
+
+
+def ident(meta):
+    """The name of one copy, as the folder it is prepared in is called: number and build (versions.ident)."""
+    return versions.ident(meta['version'], meta.get('build'))
+
+
+def without_places(root, meta):
+    """True when the copy is written with the names of another locale and carries no places to put this bank's in."""
+    return not meta.get('shown_locale') and meta.get('source_locale') != bank_schema.schema_locale(root)
+
+
+def base_for(root, meta, base_source=None, repository=None):
+    """(files, where from) of the version a copy builds on: the copy the owner gave, or that version fetched by its tag
+    from this bank's own repository. The base must be the version the copy names."""
+    named = meta.get('based_on')
+    if named is not None and not versions.valid(named):
+        raise UpdateError('the copy\'s based_on is not a version: %r' % (named,))
+    if base_source:
+        files, _, _, where = fetch(root, base_source)
+    elif not named:
+        raise UpdateError('the copy names no version it builds on (based_on); give that version with --base <folder or zip>')
+    elif not versions.tag(named):
+        raise UpdateError('the copy builds on version %s, from before published versions had tags; give a copy of that '
+                          'version with --base <folder or zip>' % named)
+    elif not repository:
+        raise UpdateError('this bank names no public repository to fetch version %s from; give a copy of it with '
+                          '--base <folder or zip>' % named)
+    else:
+        files, _, _ = read_zip(download(repository, versions.tag(named)))
+        where = '%s at %s' % (repository, versions.tag(named))
+    base_meta, base_version = read_record(files)
+    if named and base_version != named:
+        raise UpdateError('the copy builds on version %s, but the base is version %s' % (named, base_version))
+    return files, base_meta, where
+
+
+def carry_names(base_shown, base, theirs, sender, own):
+    """Give a copy without places this bank's names, line by line, from the version it builds on. `base_shown` is that
+    version with the names it was shown with (the sender's locale), `base` the same files with this bank's names, and
+    `theirs` the copy, rewritten in place. Returns ['file:line: text'] for the lines that stay as the sender wrote them
+    and hold a schema name of the sender's locale.
+    Why: a name in English is often an ordinary word too, so only the lines the base already has can be named safely."""
+    import render_locale
+    base_shown, base, theirs = Path(base_shown), Path(base), Path(theirs)
+    rx = render_locale.bounded(render_locale.name_keys(theirs, sender, own))
+    review = []
+    for p in sorted(theirs.rglob('*')):
+        if not p.is_file() or p.is_symlink():
+            continue
+        rel = p.relative_to(theirs).as_posix()
+        try:
+            t = p.read_text(encoding='utf-8').split('\n')
+            a = (base_shown / rel).read_text(encoding='utf-8').split('\n') if (base_shown / rel).is_file() else []
+            d = (base / rel).read_text(encoding='utf-8').split('\n') if (base / rel).is_file() else []
+        except UnicodeDecodeError:
+            continue
+        if a == d and (a or not rx):
+            continue  # no names in this file: nothing to carry
+        if len(a) != len(d):
+            a, d = [], []  # the base cannot be lined up, so every line stays as the sender wrote it
+        out, kept = [], []
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, t, autojunk=False).get_opcodes():
+            if op == 'equal':
+                out += d[i1:i2]
+            else:
+                kept += range(len(out), len(out) + j2 - j1)
+                out += t[j1:j2]
+        if rx:
+            review += ['%s:%d: %s' % (rel, n + 1, out[n].strip()[:160]) for n in kept if rx.search(out[n])]
+        if out != t:
+            p.write_text('\n'.join(out), encoding='utf-8')
+    return review
+
+
+def lay_out_from_base(root, files, meta, base_files, base_meta, tree, scratch):
+    """lay_out for a copy without places: the copy keeps the names it came with, and carry_names puts this bank's names
+    in from the base. `scratch` is a folder of the caller's that is removed again. Returns (files that are not text,
+    the lines to review)."""
+    own, sender = bank_schema.schema_locale(root), meta.get('source_locale')
+    if base_meta.get('shown_locale') != sender and not (not base_meta.get('shown_locale') and base_meta.get('source_locale') == sender):
+        raise UpdateError('the copy is written with the names of the locale %r and carries no places, and the version it '
+                          'builds on is not shown in that locale, so this bank\'s names (%r) cannot be put in' % (sender, own))
+    scratch = Path(scratch)
+    binary = lay_out(root, files, meta, tree, names=False)
+    lay_out(root, base_files, base_meta, scratch / 'shown', names=False)
+    lay_out(root, base_files, base_meta, scratch / 'own')
+    review = carry_names(scratch / 'shown', scratch / 'own', tree, sender, own)
+    shutil.rmtree(scratch)
+    return binary, review
+
+
+def lay_out(root, files, meta, tree, names=True):
+    """Write the fetched files to `tree` as they would stand in this bank: this bank's names at the recorded places, the
+    bank's name as title and the template sets in place. Nothing of the bank's own is merged in. Returns the files that
+    are not text. Used for an update and for improvements from another bank (import_bank.py). With `names=False` the
+    text keeps the names it came with; import_bank.py then carries this bank's names over from the base line by line."""
+    import render_locale
+    import setup_bank
+    root, tree = Path(root).resolve(), Path(tree)
     own = bank_schema.schema_locale(root)
-    stage = update_folder(root) / version
-    tree = stage / 'tree'
     if tree.exists():
         shutil.rmtree(tree)
     binary = []
@@ -420,14 +525,14 @@ def prepare(root, files, today=None):
         for rel, entry in places.items():
             if safe_rel(rel) is None or not (tree / rel).is_file() or sha((tree / rel).read_bytes()) != entry.get('sha256'):
                 raise UpdateError('%s does not match the checksum in the copy\'s %s: the copy was changed after the export' % (rel, EXPORT))
-        if own != shown:
+        if names and own != shown:
             try:
                 for rel, entry in places.items():
                     p = tree / rel
                     p.write_text(render_locale.replay(tree, p.read_text(encoding='utf-8'), entry['places'], own, shown), encoding='utf-8')
             except (KeyError, TypeError, IndexError, ValueError) as e:
                 raise UpdateError('the names of the locale %r could not be put into the copy (%s)' % (own, e))
-    elif meta.get('source_locale') != own:
+    elif names and meta.get('source_locale') != own:
         raise UpdateError('the copy is written with the names of the locale %r and carries no places to put this bank\'s '
                           'names (%r) in' % (meta.get('source_locale'), own))
     for rel in bank_schema.TITLED:
@@ -436,10 +541,35 @@ def prepare(root, files, today=None):
         setup_bank.arrange_templates(tree, own)
     except setup_bank.SetupError as e:
         raise UpdateError('the copy\'s template sets could not be put in place: %s' % e)
+    return binary
+
+
+def prepare(root, files, today=None, base=None):
+    """Write the fetched files to the update folder's <number>-<build>/tree as they would stand in this bank (lay_out),
+    with the bank's own lines kept. `base` is (files, record) of the version the copy builds on, needed only for a copy
+    without places. Returns (folder, the copy's export record, merged, failed merges, files that are not text, the
+    lines whose names are to be reviewed or None)."""
+    root = Path(root).resolve()
+    today = today or datetime.date.today().isoformat()
+    meta, version = read_record(files)
+    have = installed(root)
+    if versions.valid(have.get('version')) and versions.key(version) < versions.key(have['version']):
+        raise UpdateError('the copy is version %s, older than the installed %s; an update only goes forward'
+                          % (version, have.get('version')))
+    stage = update_folder(root) / ident(meta)
+    tree = stage / 'tree'
+    review = None
+    if without_places(root, meta):
+        if base is None:
+            raise UpdateError('the copy is written with the names of the locale %r and carries no places to put this bank\'s '
+                              'names in; the version it builds on is needed (--base)' % meta.get('source_locale'))
+        binary, review = lay_out_from_base(root, files, meta, base[0], base[1], tree, stage / 'base')
+    else:
+        binary = lay_out(root, files, meta, tree)
     merged, failed = merge_own(root, tree, today)
     record = {k: v for k, v in meta.items() if k not in ('rendered', 'shown_locale')}
     (stage / 'export.json').write_text(json.dumps(record, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    return stage, record, merged, failed, binary
+    return stage, record, merged, failed, binary, review
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -472,10 +602,11 @@ def added_lines(old, new):
     return out
 
 
-def schema_changes(root, tree):
-    """Schema names existing notes use that the copy changes or drops: ['folders.sources: A -> B']."""
+def schema_changes(root, tree, own=None):
+    """Schema names existing notes use that the copy changes or drops: ['folders.sources: A -> B']. `own` names the
+    locale when `root` is a copy without settings of its own."""
     root, tree = Path(root), Path(tree)
-    own = bank_schema.schema_locale(root)
+    own = own or bank_schema.schema_locale(root)
     read = lambda p: json.loads(p.read_text(encoding='utf-8')) if p.is_file() else {}
     cur, new = read(root / bank_schema.LOCALES / (own + '.json')), read(tree / bank_schema.LOCALES / (own + '.json'))
     out = []
@@ -550,28 +681,47 @@ def plan(root, stage):
     for rel in sorted(changed):
         kinds.setdefault(kind_of(root, rel), []).append(rel)
     repository = have.get('repository')
-    result = {'installed_version': have.get('version'), 'new_version': record.get('version'), 'source': state.get('source'),
-              'prepared_in': str(stage), 'up_to_date': not (changed or out['removed']), **out, 'unchanged': unchanged,
+    result = {'installed_version': have.get('version'), 'new_version': record.get('version'), 'new_build': record.get('build'),
+              'prepared_as': stage.name, 'source': state.get('source'), 'prepared_in': str(stage), 'up_to_date': not (changed or out['removed']), **out, 'unchanged': unchanged,
               'kinds': kinds, 'flags': flags, 'dependencies_changed': dependencies,
               'schema_changes': schema_changes(root, tree), 'not_taken': sorted(set(not_taken) - EXPECTED_EXTRA),
               'not_text': state.get('binary', []), 'links_skipped': state.get('links', [])}
     if not baseline:
         result['note'] = ('this bank has no checksums from its installation, so every file that differs is `unverified`: '
                           'nothing tells whether it was changed here. Read the difference and name what to take with --take')
+    if state.get('names_to_review') is not None:
+        touched = set(changed)
+        result['names_to_review'] = [line for line in state['names_to_review'] if line.split(':', 1)[0] in touched]
+        result['names_note'] = ('the copy is written with the names of the locale %r and carries no places for them: lines it '
+                                'left as the version it builds on has them carry this bank\'s names, and the lines it added or '
+                                'changed stand as written. Read the listed lines and put this bank\'s names in by hand where a '
+                                'word is a schema name' % state.get('sender_locale'))
+        result['base_source'] = state.get('base_source')
+    if (record.get('version') == have.get('version') and versions.numbered(record.get('version'))
+            and record.get('build') != have.get('build') and changed):
+        result['same_number_note'] = ('the copy has the installed version\'s number but another build: it is not the published '
+                                      'version itself, but another bank\'s copy of it or a copy changed after it was made')
     if record.get('repository') and repository and record['repository'] != repository:
         result['repository_note'] = ('the copy names another repository (%s); this bank keeps %s'
                                      % (record['repository'], repository))
     return result
 
 
-def check(root, source=None, ref='HEAD', today=None):
+def check(root, source=None, ref='HEAD', today=None, base_source=None):
     root = Path(root).resolve()
     if not bank_schema.is_set_up(root):
         raise UpdateError('the bank is not set up; a blank brain is replaced by a newer one, not updated')
     have = installed(root)
     files, left, links, where = fetch(root, source, ref)
-    stage, record, merged, failed, binary = prepare(root, files, today)
+    meta, _ = read_record(files)
+    base, base_where = None, None
+    if without_places(root, meta):
+        base_files, base_meta, base_where = base_for(root, meta, base_source, have.get('repository'))
+        base = (base_files, base_meta)
+    stage, record, merged, failed, binary, review = prepare(root, files, today, base)
     state = {'source': where, 'left': sorted(left), 'links': sorted(links), 'merged': merged, 'failed': failed, 'binary': binary}
+    if review is not None:
+        state.update(names_to_review=review, sender_locale=meta.get('source_locale'), base_source=base_where)
     (stage / 'state.json').write_text(json.dumps(state, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     out = plan(root, stage)
     if record.get('version') == have.get('version') and out['up_to_date']:
@@ -581,10 +731,11 @@ def check(root, source=None, ref='HEAD', today=None):
 
 def stage_of(root, version=None):
     """The folder of a prepared version; without a version, the newest prepared one."""
-    if version and not VERSION.fullmatch(version):
-        raise UpdateError('not a version: %r' % version)
+    if version and not versions.valid_ident(version):
+        raise UpdateError('not a prepared version (`prepared_as` in the plan, a number and a build): %r' % version)
     stages = sorted((p for base in update_folders(root) if base.is_dir() for p in base.glob(version or '*')
-                     if (p / 'tree').is_dir() and VERSION.fullmatch(p.name)), key=lambda p: p.name)
+                     if (p / 'tree').is_dir() and (p / 'state.json').is_file() and versions.valid_ident(p.name)),
+                    key=lambda p: (p / 'state.json').stat().st_mtime)
     stage = stages[-1] if stages else update_folder(root) / (version or 'none')
     if not (stage / 'tree').is_dir() or not (stage / 'export.json').is_file():
         raise UpdateError('no prepared update%s; run --check first' % (' for version ' + version if version else ''))
@@ -712,10 +863,11 @@ def main():
     ap.add_argument('--root', type=Path, default=ROOT, help='the bank (default: the bank this script is in)')
     ap.add_argument('--check', action='store_true', help='fetch the newest version, prepare it and show the plan')
     ap.add_argument('--from', dest='source', type=Path, metavar='FOLDER|ZIP', help='with --check: a copy the owner already has, instead of a download')
+    ap.add_argument('--base', type=Path, metavar='FOLDER|ZIP', help='with --check: a copy of the version the new one builds on, for a copy without places for its names')
     ap.add_argument('--ref', default='HEAD', help='with --check: a branch or tag of the repository (default: its default branch)')
     ap.add_argument('--diff', nargs='*', metavar='FILE', help='show the difference for the prepared version; globs are allowed')
     ap.add_argument('--apply', action='store_true', help='write the prepared version into the bank; needs --version')
-    ap.add_argument('--version', help='the prepared version to show or apply, as --check named it')
+    ap.add_argument('--version', help='the prepared version to show or apply: `prepared_as` in the plan')
     ap.add_argument('--take', nargs='+', default=[], metavar='GLOB', help='with --apply: conflicts and unverified files to take from the new version')
     ap.add_argument('--accept-schema-changes', action='store_true', help='with --apply: write although schema names change; only after the notes are converted')
     ap.add_argument('--rollback', metavar='VERSION', help='put back what --apply replaced')
@@ -731,7 +883,7 @@ def main():
             sys.stdout.write(diff(a.root, a.diff, a.version))
             return
         elif a.check:
-            out = check(a.root, a.source, a.ref)
+            out = check(a.root, a.source, a.ref, base_source=a.base)
         else:
             ap.error('one of --check, --diff, --apply and --rollback is required')
     except UpdateError as e:

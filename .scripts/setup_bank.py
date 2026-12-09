@@ -64,6 +64,7 @@ PAGES = {'improvements': 'improvements', 'recurring_needs': 'recurring_needs', '
          'system_decisions': 'system_decisions', 'purpose': None, 'voice': None}
 FIXED = {'purpose': 'Purpose', 'voice': 'Voice'}
 GUIDE_MARK = '<!-- blank-brain-guide'  # the first line of the README an export writes (export_bank.py)
+SENDERS_NOTE = 'CONTRIBUTION.md'  # export_bank.py --notes
 GENERATORS = (['topic_overview.py'], ['browse_overviews.py'], ['opinion_overview.py'], ['project_overview.py'], ['career_overview.py'],
               ['navigation.py', '--all', '--apply', 'README.md'])
 FILE_CHARS = '<>:"/\\|?*'
@@ -284,11 +285,19 @@ def _write(root, owner_name, owner_id, own, remote, date, generators, export, me
         body = N.text('setup_' + key, folder=N.folder('conversations') + '/' + N.sub('journal'))
         write_new(root / rel, head + f"# {N.text('setup_' + key + '_title')}\n\n" + body + '\n', written, skipped, root)
     readme = root / 'README.md'
-    if readme.is_file() and readme.read_text(encoding='utf-8').startswith(GUIDE_MARK):
+    from_export = readme.is_file() and readme.read_text(encoding='utf-8').startswith(GUIDE_MARK)
+    if from_export:
         readme.unlink()  # the export's guide for the first start; the bank's own front page takes its place
     write_new(root / 'README.md', N.text('setup_readme', title=root.name, owner=owner_name) + '\n', written, skipped, root)
 
     notes = []
+    sent = root / SENDERS_NOTE
+    if from_export and sent.is_file() and not sent.is_symlink():
+        # A copy packed to hand improvements on carries the sender's note on them. It is about the sender's changes, not
+        # a page of this bank, so it goes with the guide it came with; the ZIP file the copy came from still has it.
+        sent.unlink()
+        notes.append('%s, the sender\'s note on what was improved in this copy, was removed with the guide it came with; '
+                     'the copy the bank was set up from still holds it' % SENDERS_NOTE)
     link = root / '.agents/skills'
     if not link.is_symlink() and not link.exists():
         link.parent.mkdir(exist_ok=True)

@@ -56,6 +56,14 @@ class SetupBank(unittest.TestCase):
                            env=testbank.without_test_locale())
         return json.loads(r.stdout[r.stdout.index('{'):])['errors']
 
+    def test_the_senders_note_goes_with_the_guide(self):
+        # A copy packed to hand improvements on carries CONTRIBUTION.md; it is not a page of the new bank.
+        (self.root / 'CONTRIBUTION.md').write_text('# Improvements\n', encoding='utf-8')
+        r = self.run_script('--owner', 'Owner', '--language', 'en')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse((self.root / 'CONTRIBUTION.md').exists())
+        self.assertTrue(any('CONTRIBUTION.md' in n for n in json.loads(r.stdout)['notes']))
+
     def test_english_bank(self):
         out = self.setup_ok('--owner', 'Zoë Brontë', '--language', 'en', '--date', '2026-11-28')
         s = json.loads((self.root / '00-System/bank.json').read_text(encoding='utf-8'))

@@ -425,6 +425,7 @@ def pdf_pages(path):
     """(page texts, document properties) of a PDF's text layer. Needs pypdf: run in the validate or docling environment."""
     try:
         from pypdf import PdfReader
+        import pdf_limits; pdf_limits.raise_parsing_limit()
     except ModuleNotFoundError:
         raise SystemExit('--received-again needs pypdf. Run it as: python3 .scripts/local_env.py --run validate -- '
                          '.scripts/create_source_note.py --received-again …')

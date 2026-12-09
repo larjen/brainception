@@ -37,6 +37,7 @@ def sha(path):
 def split_out(original, spec, result_out, date_text, apply=False, root=None):
     import pikepdf
     from pypdf import PdfReader
+    import pdf_limits; pdf_limits.raise_parsing_limit()
     datetime.date.fromisoformat(date_text)
     original, result_out = Path(original), Path(result_out)
     if result_out.exists():

@@ -42,13 +42,17 @@ python3 .scripts/update_bank.py --check
 python3 .scripts/update_bank.py --check --from <folder or zip>
 ```
 
-The first form downloads the repository named in this bank's own `00-System/export.json` as a ZIP file; the address must be a GitHub repository over https, and nothing in a fetched copy can change it. The second form reads a copy the owner already has: an export folder, a clone or a downloaded ZIP file. Use it when the download fails, and when the owner has been handed an export. `--ref <tag>` fetches a named release instead of the default branch.
+A version is a number, `major.minor.revision`, with a `build` that tells two copies with the same number apart. The number does not say whether notes must be converted; `schema_changes` in the plan does. Versions from before the brain had numbers carry a date and are older than every number.
 
-The script unpacks only paths that can be system files into `.local/update/<version>/`, refuses links, absolute paths and `..`, puts this bank's names into the new files with the scripts already installed, and compares. It writes nothing in the bank outside that folder. On `"error"`, show it and stop: an older version, a copy changed after its export and a copy without this bank's locale are all refused.
+The first form downloads the repository named in this bank's own `00-System/export.json` as a ZIP file; the address must be a GitHub repository over https, and nothing in a fetched copy can change it. The second form reads a copy the owner already has: an export folder, a clone or a downloaded ZIP file. Use it when the download fails, and when the owner has been handed an export. `--ref <tag>` fetches a named release instead of the default branch; a published version's tag is `v<number>`.
+
+A copy written with the names of another locale and without places for them, as an English bank's export is, needs the version it builds on to get this bank's names: the script fetches that version by its tag, or reads a copy the owner has with `--base <folder or zip>`.
+
+The script unpacks only paths that can be system files into `.local/update/<prepared_as>/`, named by number and build, refuses links, absolute paths and `..`, puts this bank's names into the new files with the scripts already installed, and compares. It writes nothing in the bank outside that folder. On `"error"`, show it and stop: an older version, a copy changed after its export and a copy without this bank's locale are all refused.
 
 ## 3. Read the plan, and show it to the owner
 
-The result names the installed and the new version and sorts every file:
+The result names the installed and the new version, the name the copy is prepared as (`prepared_as`), and sorts every file:
 
 | Field | Meaning | What happens on apply |
 | --- | --- | --- |
@@ -60,6 +64,8 @@ The result names the installed and the new version and sorts every file:
 | `schema_changes` | folder names, headings or field values that existing notes use, changed or dropped | the update stops |
 | `flags` | added lines to read closely: network calls, subprocesses and dynamic code in scripts; addresses and words about pushing, sending or permissions in instructions | nothing; they point at lines |
 | `dependencies_changed` | changed requirements files | nothing is installed |
+| `names_to_review` | only for a copy without places for its names: lines that stand as the sender wrote them and hold a word that is a schema name in the sender's locale | written as they stand; put this bank's names in by hand afterwards |
+| `same_number_note` | the copy has the installed version's number but another build: another bank's copy of it, or a copy changed after it was made | nothing; say it to the owner |
 
 `"up_to_date": true` means the bank has everything; say so and stop.
 
@@ -84,11 +90,13 @@ On `schema_changes`, stop: the notes that use the old names must be converted fi
 Ask one question: whether to write the update, naming the conflicts and unverified files the owner wants to take. Then:
 
 ```bash
-python3 .scripts/update_bank.py --apply --version <version>
-python3 .scripts/update_bank.py --apply --version <version> --take <file or glob> ...
+python3 .scripts/update_bank.py --apply --version <prepared_as>
+python3 .scripts/update_bank.py --apply --version <prepared_as> --take <file or glob> ...
 ```
 
-`--version` is the version the owner saw the plan for; the script applies the copy that was prepared and shown, and never fetches again. It first copies everything it replaces to `.local/update/<version>/backup/`, writes only the planned system files, keeps the mode of the hook, and records the new version, the date and the checksum of every system file in `00-System/export.json`. The repository in `export.json` stays this bank's own, whatever the copy names. A conflict that is left stays a conflict at the next update.
+`--version` is `prepared_as` from the plan the owner saw; the script applies the copy that was prepared and shown, and never fetches again. It first copies everything it replaces to `.local/update/<prepared_as>/backup/`, writes only the planned system files, keeps the mode of the hook, and records the new version, the date and the checksum of every system file in `00-System/export.json`. The repository in `export.json` stays this bank's own, whatever the copy names. A conflict that is left stays a conflict at the next update.
+
+For each line in `names_to_review`, read the line where it now stands and put the bank's own name in where the word is a schema name (a folder, a heading, a field value); leave it where it is an ordinary word, and show the owner the lines you changed.
 
 If `dependencies_changed` names a requirements file, show the owner the changed lines and install only on the owner's yes, as in `set-up-bank`.
 
@@ -103,7 +111,7 @@ python3 .scripts/validate.py
 From here on the new scripts run, which is why the owner's yes came first. All three must be without errors other than the PDF check skipped without the environment. On a failure, show it to the owner and put the bank back:
 
 ```bash
-python3 .scripts/update_bank.py --rollback <version>
+python3 .scripts/update_bank.py --rollback <prepared_as>
 ```
 
 Then run the three checks again, and record the failure with `log-improvement`, so the source of the brain can be told. Do not repair a failing update by hand unless the owner asks for it.
