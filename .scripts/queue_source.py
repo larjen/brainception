@@ -69,7 +69,7 @@ def git_trace(root, item):
     """Find the latest commit where the queue file existed and check its hash. Read-only."""
     try:
         log = subprocess.run(['git', '-C', str(root), 'log', '--all', '--diff-filter=D', '--format=%h', '-1', '--', item['file']],
-                             capture_output=True, text=True, check=True).stdout.split()
+                             capture_output=True, text=True, encoding='utf-8', check=True).stdout.split()
         if not log:
             return dict(git='not found')
         blob = subprocess.run(['git', '-C', str(root), 'show', '%s^:%s' % (log[0], item['file'])], capture_output=True, check=True).stdout
@@ -205,7 +205,7 @@ def validation_errors(root):
     """The errors of `validate.py --changed` in the bank, without the PDF check that needs the local environment."""
     import subprocess
     r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'validate.py'), '--changed', '--root', str(root)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding='utf-8')
     try:
         out = json.loads(r.stdout[r.stdout.index('{'):])
     except ValueError:

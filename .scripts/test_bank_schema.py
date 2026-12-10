@@ -127,7 +127,7 @@ class BankSchemaTests(unittest.TestCase):
                 'queue=__import__("queue_source").FOLDER_VALUE,kinds=list(__import__("projects").KINDS),'
                 'archive=str(__import__("projects").ARCHIVE),confidence=__import__("statements").CONFIDENCE,'
                 'claim=[e for e in v.validate(__import__("pathlib").Path("."))["errors"] if e.startswith("A claim.md")])))')
-        out = subprocess.run([sys.executable, '-c', code], cwd=bank, capture_output=True, text=True,
+        out = subprocess.run([sys.executable, '-c', code], cwd=bank, capture_output=True, text=True, encoding='utf-8',
                              env={'PYTHONPATH': str(bank / '.scripts'), 'PATH': '/usr/bin:/bin'})
         self.assertEqual(out.returncode, 0, out.stderr)
         got = json.loads(out.stdout.strip().splitlines()[-1])

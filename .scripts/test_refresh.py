@@ -17,7 +17,7 @@ class Refresh(unittest.TestCase):
             self.assertTrue((ROOT / '.scripts' / cmd[0]).is_file(), cmd[0])
 
     def test_help_runs_nothing(self):
-        r = subprocess.run([sys.executable, str(ROOT / '.scripts/refresh.py'), '--help'], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, str(ROOT / '.scripts/refresh.py'), '--help'], capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(r.returncode, 0)
         self.assertIn('--check', r.stdout)
 

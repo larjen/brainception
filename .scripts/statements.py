@@ -111,7 +111,7 @@ def cite(root, reading, quote, anchor=None):
     command = [sys.executable, str(root / '.scripts/citation_refs.py'), '--root', str(root), '--reading', reading, '--quote', quote]
     if anchor:
         command += ['--anchor', anchor]
-    r = subprocess.run(command, capture_output=True, text=True, cwd=root)
+    r = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', cwd=root)
     if r.returncode:
         return None, (r.stderr.strip().splitlines() or ['unknown error'])[-1]
     c = json.loads(r.stdout)

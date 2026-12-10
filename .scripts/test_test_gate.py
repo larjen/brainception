@@ -8,7 +8,7 @@ HOOK = ROOT / '.githooks' / 'pre-commit'
 
 
 def git(*args, cwd=ROOT):
-    return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True)
+    return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, encoding='utf-8')
 
 
 def check_commit_with_paths():
@@ -35,7 +35,7 @@ def check_commit_with_paths():
         env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
 
         def run(*args):
-            r = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *args], cwd=repo, capture_output=True, text=True, env=env)
+            r = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *args], cwd=repo, capture_output=True, text=True, encoding='utf-8', env=env)
             assert r.returncode == 0, (args, r.stdout + r.stderr)
             return r
 
@@ -62,13 +62,13 @@ def main():
         git('init', '-q', cwd=d)
         Path(d, 'note.md').write_text('x\n', encoding='utf-8')
         git('add', 'note.md', cwd=d)
-        r = subprocess.run(['sh', str(HOOK)], cwd=d, capture_output=True, text=True)
+        r = subprocess.run(['sh', str(HOOK)], cwd=d, capture_output=True, text=True, encoding='utf-8')
         assert r.returncode == 0 and 'running the test suite' not in r.stderr, r.stderr
         # and it reacts when .scripts/ is included (here without run_tests.py, so it must fail).
         Path(d, '.scripts').mkdir()
         Path(d, '.scripts', 'x.py').write_text('pass\n', encoding='utf-8')
         git('add', '.scripts/x.py', cwd=d)
-        r = subprocess.run(['sh', str(HOOK)], cwd=d, capture_output=True, text=True)
+        r = subprocess.run(['sh', str(HOOK)], cwd=d, capture_output=True, text=True, encoding='utf-8')
         assert r.returncode != 0 and 'running the test suite' in r.stderr, r.stderr
     check_commit_with_paths()
     print('OK')

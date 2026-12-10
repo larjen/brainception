@@ -5,6 +5,7 @@ A note that is read with `load` or `load_note` and written with `dump` or `note_
 front matter that was not changed exactly as it stood: only changed fields are written anew, and a list that got
 new entries keeps its old entries as they stood. When that cannot be done safely the whole front matter is
 dumped as before, and the reason is put in `fallbacks` and written on stderr."""
+import explain_errors  # an error is explained in plain words above the traceback
 import hashlib, json, re, sys, unicodedata
 from pathlib import Path
 import yaml

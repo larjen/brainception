@@ -1,3 +1,0 @@
-# Only for fetch_transcript.py.
-youtube-transcript-api>=1.2,<2
-PyYAML>=6.0,<7

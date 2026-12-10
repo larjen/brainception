@@ -233,5 +233,100 @@ class VideoDescription(unittest.TestCase):
         self.assertNotIn('description', saved)  # not part of the subtitles that become the material
 
 
+
+TRACKS = {'playabilityStatus': {'status': 'OK'}, 'captions': {'playerCaptionsTracklistRenderer': {'captionTracks': [
+    {'baseUrl': 'https://www.youtube.com/api/timedtext?v=abc&lang=en&kind=asr&fmt=srv3', 'name': {'runs': [{'text': 'English (auto-generated)'}]},
+     'languageCode': 'en', 'kind': 'asr'},
+    {'baseUrl': 'https://www.youtube.com/api/timedtext?v=abc&lang=de', 'name': {'runs': [{'text': 'German'}]}, 'languageCode': 'de'},
+    {'baseUrl': 'https://www.youtube.com/api/timedtext?v=abc&lang=en', 'name': {'runs': [{'text': 'English'}]}, 'languageCode': 'en'}]}}}
+XML = ('<?xml version="1.0" encoding="utf-8" ?><transcript><text start="0.5" dur="1.25">We&amp;#39;re &lt;i&gt;here&lt;/i&gt;</text>'
+       '<text start="2">second\nline</text><text start="3" dur="1"></text></transcript>')
+
+
+class SubtitlesWithTheStandardLibrary(unittest.TestCase):
+    """fetch_transcript.py fetches without any package. No test here uses the network."""
+
+    def answers(self, *texts):
+        calls, left = [], list(texts)
+
+        def get(opener, url, body=None):
+            calls.append((url, body))
+            return left.pop(0)
+        return calls, mock.patch.object(ht, 'youtube_get', side_effect=get)
+
+    def test_the_whole_fetch_follows_the_pages_and_keeps_text_and_times(self):
+        calls, patch = self.answers('<html>"INNERTUBE_API_KEY": "key_1-A"</html>', json.dumps(TRACKS), XML)
+        with patch:
+            raw = ht.fetch_one('abc', ['da', 'en'])
+        self.assertEqual([c[0] for c in calls], ['https://www.youtube.com/watch?v=abc', 'https://www.youtube.com/youtubei/v1/player?key=key_1-A',
+                                                 'https://www.youtube.com/api/timedtext?v=abc&lang=en'])
+        self.assertEqual(calls[1][1]['videoId'], 'abc')
+        self.assertEqual((raw['language'], raw['language_code'], raw['is_generated']), ('English', 'en', False))
+        self.assertEqual(raw['snippets'], [{'text': "We're here", 'start': 0.5, 'duration': 1.25}, {'text': 'second\nline', 'start': 2.0, 'duration': 0.0}])
+
+    def test_the_track_is_manual_in_a_preferred_language_then_automatic_then_the_videos_own(self):
+        found = ht.subtitle_tracks(TRACKS)
+        self.assertEqual(found[0]['url'], 'https://www.youtube.com/api/timedtext?v=abc&lang=en&kind=asr')  # without &fmt=srv3
+        pick = lambda tracks, languages: (lambda t: (t['language_code'], t['is_generated']))(ht.choose_track(tracks, languages))
+        self.assertEqual(pick(found, ['da', 'en']), ('en', False))
+        self.assertEqual(pick(found, ['de', 'en']), ('de', False))
+        self.assertEqual(pick(found[:2], ['en', 'de']), ('de', False))   # manual in a later language before automatic in the first
+        self.assertEqual(pick(found[:1], ['en']), ('en', True))
+        self.assertEqual(pick(found[:2], ['fr']), ('de', False))         # none preferred: the video's own, manual first
+        self.assertEqual(pick(found[:1], ['fr']), ('en', True))
+
+    def test_a_video_without_subtitles_or_one_that_cannot_be_played_says_so(self):
+        with self.assertRaises(ht.NoSubtitles):
+            ht.subtitle_tracks({'playabilityStatus': {'status': 'OK'}})
+        with self.assertRaises(ht.NoSubtitles) as c:
+            ht.subtitle_tracks({'playabilityStatus': {'status': 'ERROR', 'reason': 'This video is unavailable'}})
+        self.assertIn('This video is unavailable', str(c.exception))
+        with self.assertRaises(ht.RequestBlocked):
+            ht.subtitle_tracks({'playabilityStatus': {'status': 'LOGIN_REQUIRED', 'reason': ht.BOT_CHECK}})
+
+    def test_a_changed_page_stops_and_says_the_script_must_be_updated(self):
+        for texts, missing in ((['<html>nothing here</html>'], 'player key'), (['"INNERTUBE_API_KEY":"k"', 'not json'], 'not JSON'),
+                               (['"INNERTUBE_API_KEY":"k"', json.dumps(TRACKS), '<transcript></transcript>'], 'held no subtitles'),
+                               (['"INNERTUBE_API_KEY":"k"', json.dumps(TRACKS), 'not xml'], 'could not be read')):
+            calls, patch = self.answers(*texts)
+            with patch, self.assertRaises(ht.YouTubeChanged) as c:
+                ht.fetch_one('abc', ['en'])
+            self.assertIn(missing, str(c.exception))
+            self.assertIn('must be brought up to date', str(c.exception))
+            self.assertIn('Do not fetch the subtitles another way', str(c.exception))
+        calls, patch = self.answers('<div class="g-recaptcha"></div>')
+        with patch, self.assertRaises(ht.IpBlocked):
+            ht.fetch_one('abc', ['en'])
+        with self.assertRaises(ht.YouTubeChanged):
+            ht.subtitle_tracks({'captions': {'playerCaptionsTracklistRenderer': {'captionTracks': [{'languageCode': 'en'}]}}})
+
+    def test_a_subtitle_file_that_defines_entities_is_refused(self):
+        bomb = '<?xml version="1.0"?><!DOCTYPE t [<!ENTITY a "aaaa">]><transcript><text start="0">&a;</text></transcript>'
+        with self.assertRaises(ht.YouTubeChanged) as c:
+            ht.read_subtitles(bomb)
+        self.assertIn('defines entities', str(c.exception))
+
+    def test_a_consent_page_is_answered_once_with_its_own_value(self):
+        consent = '<form action="https://consent.youtube.com/s"><input name="v" value="cb.2026"></form>'
+        opener, jar = ht.youtube_session()
+        calls, patch = self.answers(consent, '<html>the page</html>')
+        with patch:
+            self.assertEqual(ht.video_page(opener, jar, 'abc'), '<html>the page</html>')
+        self.assertEqual([(c.name, c.value, c.domain) for c in jar], [('CONSENT', 'YES+cb.2026', '.youtube.com')])
+        calls, patch = self.answers(consent, consent)
+        with patch, self.assertRaises(ht.YouTubeChanged):
+            ht.video_page(*ht.youtube_session(), 'abc')
+
+    def test_too_many_requests_is_a_block_and_the_script_needs_no_package(self):
+        import urllib.error
+        opener = mock.Mock()
+        opener.open.side_effect = urllib.error.HTTPError('u', 429, 'Too Many Requests', {}, None)
+        with self.assertRaises(ht.IpBlocked):
+            ht.youtube_get(opener, 'https://www.youtube.com/watch?v=abc')
+        source = Path(ht.__file__).read_text(encoding='utf-8')
+        self.assertNotIn('youtube_transcript_api', source)
+        self.assertNotIn('import requests', source)
+
+
 if __name__ == '__main__':
     unittest.main()

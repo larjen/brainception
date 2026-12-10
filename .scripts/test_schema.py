@@ -224,7 +224,7 @@ class CareerTests(unittest.TestCase):
   self.assertEqual(self.errors('Piece.md'),[])  # a draft may draw on anything
   piece(status='ready')
   self.assertIn('draws on notes marked confidential (Sam Rowe)',' '.join(self.errors('Piece.md')))
-  r=subprocess.run([sys.executable,str(Path(__file__).with_name('confidential_check.py')),'--root',str(self.root),'--piece',str(self.root/F('pieces')/'Piece.md')],capture_output=True,text=True)
+  r=subprocess.run([sys.executable,str(Path(__file__).with_name('confidential_check.py')),'--root',str(self.root),'--piece',str(self.root/F('pieces')/'Piece.md')],capture_output=True,text=True, encoding='utf-8')
   out=json.loads(r.stdout)
   self.assertEqual((r.returncode,out['ok'],out['marked'][0]['via'],out['marked'][0]['reasons']),(1,False,'by of Letter',['person']))
   piece(status='ready',confidential_review='The owner has seen the list and said yes.')

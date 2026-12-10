@@ -7,7 +7,15 @@ here and fall back when the answer is no: a full check instead of a scoped one, 
 a move to the trash folder instead of a deletion.
 
   python3 .scripts/vcs.py     # {"git_installed": ..., "repository": ...} for the bank
+  python3 .scripts/vcs.py --stage-setup   # after setup_bank.py: stage every file setup wrote, changed or moved, by name
+
+--stage-setup is for the bank's first commit only. Setup writes new files, and in a bank cloned from the brain's
+repository it also changes the system files it renders in the bank's language and moves the template set, so those
+files are changed or gone in a repository that already tracks them. All of them belong in the first commit. The
+command refuses once the bank's settings file is committed: after that, files are staged one by one by the task
+that changed them.
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import argparse
 import json
 import shutil
@@ -27,7 +35,7 @@ def run(root, *args, text=True):
     if not installed():
         return None
     try:
-        return subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=text)
+        return subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=text, encoding='utf-8' if text else None)
     except OSError:
         return None
 
@@ -55,6 +63,35 @@ def has_commit(root=ROOT):
     return repository(root) and output(root, 'rev-parse', '--verify', '-q', 'HEAD') is not None
 
 
+SETTINGS = '00-System/bank.json'  # the bank's own settings: written by setup, never part of the brain
+
+
+def stage_setup(root=ROOT):
+    """Stage what setup left: new, changed and deleted files, each by name. Only before the bank's first commit."""
+    if not repository(root):
+        return dict(error='the bank is not a Git repository; there is nothing to stage')
+    if not (Path(root) / SETTINGS).is_file():
+        return dict(error='the bank is not set up (no %s); run setup_bank.py first' % SETTINGS)
+    if has_commit(root) and run(root, 'cat-file', '-e', 'HEAD:' + SETTINGS).returncode == 0:
+        return dict(error='the bank\'s first commit is already made (%s is committed); stage files by name with git add <file>' % SETTINGS)
+    listing = run(root, 'status', '--porcelain', '-z', '--untracked-files=all', '--no-renames')
+    if listing is None or listing.returncode:
+        return dict(error='git status failed: ' + (listing.stderr.strip() if listing is not None else 'Git is not installed'))
+    kinds, paths = dict(new=0, changed=0, deleted=0), []
+    for entry in listing.stdout.split('\0'):
+        if not entry:
+            continue
+        code, path = entry[:2], entry[3:]
+        kinds['new' if code == '??' or 'A' in code else 'deleted' if 'D' in code else 'changed'] += 1
+        paths.append(path)
+    for i in range(0, len(paths), 50):  # short command lines, also where the system limits their length
+        r = run(root, 'add', '-A', '--', *paths[i:i + 50])
+        if r.returncode:
+            return dict(error='git add failed: ' + r.stderr.strip())
+    left = [e for e in run(root, 'status', '--porcelain', '-z', '--untracked-files=all', '--no-renames').stdout.split('\0') if e and e[1] != ' ']
+    return dict(staged=len(paths), **kinds, left_unstaged=[e[3:] for e in left])
+
+
 def status(root=ROOT):
     return dict(git_installed=installed(), repository=repository(root), has_commit=has_commit(root))
 
@@ -62,4 +99,8 @@ def status(root=ROOT):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root', type=Path, default=ROOT, help='the bank (default: the bank this script is in)')
-    print(json.dumps(status(ap.parse_args().root), indent=1))
+    ap.add_argument('--stage-setup', action='store_true', help="stage every file setup wrote, changed or moved; only before the bank's first commit")
+    a = ap.parse_args()
+    result = stage_setup(a.root) if a.stage_setup else status(a.root)
+    print(json.dumps(result, indent=1))
+    raise SystemExit(1 if 'error' in result else 0)

@@ -25,7 +25,7 @@ follow the PDF pages.
   python3 .scripts/page_compare.py <raw package> [--pdf <original.pdf>] [--text <review file.json>]
 
 With --text, the review file's corrected text (after the changes) is compared instead of Docling's raw text.
-The PDF part needs pypdfium2 and Pillow (the docling role in local_env.py); the rest uses only the standard library.
+The PDF part needs pypdfium2 and Pillow (the pdf or docling role in local_env.py); the rest uses only the standard library.
 """
 import argparse
 import json

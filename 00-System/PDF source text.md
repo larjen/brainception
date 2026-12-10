@@ -3,8 +3,8 @@ id: system-pdf-source-text
 type: system
 origin: agent
 method: generated
-created: '2026-12-09'
-updated: '2026-12-09'
+created: '2026-12-10'
+updated: '2026-12-10'
 ---
 # PDF source text
 
@@ -80,7 +80,7 @@ Why: Docling OCR of such images often merges columns and speech bubbles, and the
    The post-processing also runs `page_compare.py` with the preserved PDF (`--pdf`): scans, text in the text layer that Docling has lost, words Docling has joined or split, web addresses and DOIs that differ from the text layer, invisible text and a browser printout in the wrong page order become items, and the page gets `image_needed`.
 3. The agent reads the whole text and views as images the PDF pages that require it: pages with images, pages that are not fully checked, pages with almost no text and pages the page comparison requires seen as images. Each page states in `seen_as` whether it was seen as `image` or only compared as `text`; a text page must not claim to have been seen, and an image page must have an observation from exactly that page. `reviews-template.json` is an unfinished template, not an approval. Corrections, residual points, reviewer, actual agent/model and date are bound to source_sha256, raw_text_sha256 and reading_sha256. The agent writes these decisions per page as a specification, and `apply_page_check.py <raw package> --reviews <control file> --spec <specification> … --out <page-check file>` applies the corrections, computes reading_sha256 from the exact text and writes the page-check file that is published; the control file is not filled in and the hash is not computed by hand. Footnotes, numbers and captions are preserved. Repeated page headers/footers can be moved to metadata; linguistic errors in the source itself are not improved.
    A short browser printout with a clean text layer can instead get its raw package from the PDF's own text layer without Docling; see [short browser printouts](#short-browser-printouts-from-the-text-layer).
-4. Publishing runs the page comparison again and refuses a page that has only been compared as text when it must be seen as an image; a page marked as checked with a lost fragment that is neither inserted nor mentioned; and a web address or DOI that is not in the text layer, unless an observation mentions it. It therefore requires the `docling` environment. `prepare_sources.py --publish-pdf <package> --source "<title>" --reviews <check.json> --actor <actor.json> --date <date>` is a read-only dry run. Add `--apply` when the dry run matches the check actually performed. The proposed package is verified in an isolated folder before writing to the bank.
+4. Publishing runs the page comparison again and refuses a page that has only been compared as text when it must be seen as an image; a page marked as checked with a lost fragment that is neither inserted nor mentioned; and a web address or DOI that is not in the text layer, unless an observation mentions it. It therefore requires a PDF package: the role `docling` for a Docling package, the role `pdf` for a text layer package. `prepare_sources.py --publish-pdf <package> --source "<title>" --reviews <check.json> --actor <actor.json> --date <date>` is a read-only dry run. Add `--apply` when the dry run matches the check actually performed. The proposed package is verified in an isolated folder before writing to the bank.
 5. `citation_refs.py` moves active references on unambiguous verbatim re-finding. Do a trial run, read the report, and then use `--apply` with actor and date. Historical logs are not changed. Own and endorsed notes are reported but not rewritten.
 6. `validate.py` finishes the work; pages actually read, residuals, before/after and model trace go in the conversation log. A technical trial is not a new subject-matter source check.
 
@@ -105,6 +105,19 @@ This changes steps 1–4 for one kind of source: a browser printout of at most 1
 4. `--publish-pdf` publishes the package with the usual safeguards. In addition it refuses a text layer package if the raw text is not the text layer, if the printout is too long, if a page with images has only been compared as text, and if text from the text layer has been removed without being mentioned – regardless of the page's status. The reading edition gets `extractor.name` »PDF text layer + hash-bound page review«, and the validator still checks that the raw text in the version folder is the text layer.
 
 Hash, version preservation, raw layers, quotation binding per PDF page and stopping on lost or deviating text are the same as for Docling.
+
+## Without the full package: marked text layer and the agent's transcription
+
+The owner chooses the bank's extra packages, and a PDF is still taken in when the full package with Docling is not installed and the owner has said no to adding it (the owner, 2026-12-09). This changes steps 1–4 as the short browser printout does, without its limits, and it is always marked.
+
+1. `prepare_sources.py --extract --source "<title>" --text-layer --without-docling --pdf-work <work folder>` makes the raw package from the PDF's text layer for a PDF of any length. The raw text is still the text layer and nothing else. A page without a usable text layer, empty or a scan, is not refused: it gets a page image and the mark `transcription` in `reviews-template.json`.
+2. The agent repairs reading order, columns and tables from the page images with justified corrections, as in any page check. A page marked `transcription` is transcribed by the agent from the page image, verbatim; what cannot be read with certainty becomes an open item, never a likely word. The raw text of such a page stays what the text layer gave, often nothing, so the whole transcription stands as the agent's correction with before and after.
+3. Three marks say how the text was made, and the tools write them: `extraction.json` has `without_docling` and lists the pages to transcribe, bound by the package's hashes; the reading edition's `extractor.name` says that the text layer was used without Docling and whether pages were transcribed by the agent; each transcribed page's entry in the page check names the method, the agent, the model and the date, and the reading edition's `ai_history` lists those pages. Publication refuses a package where a mark is missing, and the validator refuses a reading edition whose extractor name does not match its extraction. The source note's `## Assessment and caveats` says the same in plain words.
+4. Hash, version preservation, raw layers, quotation binding per PDF page and stopping on lost or deviating text are the same as for Docling. When the full package is installed later, the source can be prepared again with Docling as a new version.
+
+Why: the owner accepted a weaker extraction and an agent's transcription on the condition that both can be traced: who made the text, and how. A transcription by a model cannot be repeated by a machine and may differ from run to run, so it is never presented as a machine extraction, and the mark tells a reader to go to the page itself.
+
+What the text layer loses against Docling, measured on one bank's 286 Docling-extracted PDFs (4,769 checked pages, 2026-12-09): on pages with a text layer it has 93 % of the checked text's words against Docling's 97 %, on pages with tables 86 % against 94 %, and its reading order is further from the checked text. On 60 % of the pages it is as close as Docling. The checked text was made from Docling's, so the measure leans towards Docling.
 
 ## Checked supplements from the web edition
 
@@ -151,13 +164,15 @@ Everything lives in the bank's hidden folder `.local/`: environments, models, PD
 .local/
 ├── environments.json          role → environment
 ├── pdf-config.json      RapidOCR; pdf-config-tesseract.json for scans
-├── venv-pdf/            requirements-pdf.txt and requirements-yt.txt (Pillow<13, pikepdf)
-├── venv-docling/        requirements-docling.txt (Python 3.12 or newer; Docling, OCR and validation)
+├── venv-pdf/            the package pdf-light: requirements-pdf.txt (text layer, page check, publication, validation, shrinking)
+├── venv-docling/        the package pdf-full: requirements-docling.txt (Python 3.12 or newer; Docling and OCR), with the models below
 ├── models/docling/ and models/tessdata/
 └── work/docling/ and work/shrink/
 ```
 
-`.scripts/local_env.py` uses only the standard library and platform-neutral paths, and works the same for every agent: `--init` creates the folder and the settings, `--find-python <environment>` finds an interpreter that fits, also one installed by uv or the Windows launcher, and fetches nothing, `--build <environment> --python <interpreter>` builds an environment from the requirements files (downloads packages; only with the owner's permission), `--fetch-models` fetches Docling's layout and table models into the folder `pdf-config.json` names (downloads; only with the owner's permission), `--status` checks all roles in their environment, and `--run <role> -- <script> <arguments>` runs a script with the role's interpreter. Roles: `validate`, `docling` and `ocr` run in `venv-docling`; `pdf` and `transcript` in `venv-pdf`. The two environments must not be mixed. A worktree uses the main folder's `.local/`. The environments are bound to the machine and operating system and are rebuilt on another machine. `validate.py` reports one environment error if pypdf or cryptography is missing, and skips the PDF text check instead of failing in the middle of the run.
+`.scripts/local_env.py` uses only the standard library and platform-neutral paths, and works the same for every agent: `--init` creates the folder and the settings, `--find-python <environment>` finds an interpreter that fits, also one installed by uv or the Windows launcher, and fetches nothing, `--build <environment> --python <interpreter>` builds an environment from the requirements files (downloads packages; only with the owner's permission), `--fetch-models` fetches Docling's layout and table models into the folder `pdf-config.json` names (downloads; only with the owner's permission), `--status` checks all roles in their environment, and `--run <role> -- <script> <arguments>` runs a script with the role's interpreter. Roles: `validate`, `docling` and `ocr` run in `venv-docling`; `pdf` in `venv-pdf`. The two environments must not be mixed. Fetching YouTube subtitles needs no environment: `fetch_transcript.py` uses only the standard library. A worktree uses the main folder's `.local/`. The environments are bound to the machine and operating system and are rebuilt on another machine. `validate.py` reports one environment error if pypdf or cryptography is missing, and skips the PDF text check instead of failing in the middle of the run.
+
+The environments and models are two extra packages the owner chooses between, `pdf-light` and `pdf-full`: `local_env.py --packages` shows what is installed and its size, `--add <package>` builds a package and the ones it needs and ends with the check, and `--remove <package>` deletes its environment and models again, both only with the owner's permission. The skill `manage-packages` shows the owner the for and against of each. pypdf and pypdfium2 have the same pinned versions in both environments, so a page's text layer is the same bytes whichever package reads it.
 
 ## Files and versions
 

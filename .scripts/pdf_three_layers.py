@@ -135,7 +135,7 @@ def prepare(pdf, out, selected, modeldirs, dpi=240):
             command=[sys.executable,str(Path(__file__).with_name('ocr_image.py')),str(imagepath),
                 '--engine',engine,'--models',str(models),'--output',str(dest)]
             try:
-                proc=subprocess.run(command,capture_output=True,text=True,timeout=180)
+                proc=subprocess.run(command,capture_output=True,text=True, encoding='utf-8',timeout=180)
                 if proc.returncode:record_failure(dest,{'error':'process-exit-'+str(proc.returncode),'detail':proc.stderr[-3000:]})
             except subprocess.TimeoutExpired:record_failure(dest,{'error':'timeout','seconds':180})
     return out

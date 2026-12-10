@@ -188,7 +188,7 @@ def apply(root, writes):
         notes.append('README.md')  # the front page lists the domains
     # The overview first: the front page's navigation reads what it writes.
     for cmd in (['topic_overview.py'], ['navigation.py', *notes, '--apply']):
-        r = subprocess.run([sys.executable, str(root / '.scripts' / cmd[0]), *cmd[1:]], cwd=root, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, str(root / '.scripts' / cmd[0]), *cmd[1:]], cwd=root, capture_output=True, text=True, encoding='utf-8')
         if r.returncode:
             raise SystemExit('%s failed: %s' % (cmd[0], (r.stderr or r.stdout).strip()[-500:]))
         ran.append(cmd[0])

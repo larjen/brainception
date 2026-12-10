@@ -19,6 +19,7 @@ Exports made before the brain had a number carry `<date>.<checksum>` as their ve
 read, in a bank installed from such an export and in a copy from one, and is older than every number.
 Why: a bank updates with the scripts it already has, so the scripts must read what older banks were installed from.
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import re
 
 NUMBER = re.compile(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)')

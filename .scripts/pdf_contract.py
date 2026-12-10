@@ -180,6 +180,57 @@ TEXT_LAYER_EXTRACTOR = term('PDF text layer')
 SHORT_BROWSER_PRINTOUT = 12
 
 
+# Without the package pdf-full a PDF of any length is extracted from its text layer (prepare_sources.py
+# --text-layer --without-docling), and a page without a usable text layer is transcribed by the agent from the page image.
+# Both are marked: the extraction says `without_docling`, the reading edition's extractor name says it, and each
+# transcribed page names who transcribed it, with which model and when. The marks are checked here, so they cannot be
+# left out at publication or removed afterwards: the extraction lists the pages (`transcribe_pages`) and is hash-bound.
+WITHOUT_DOCLING = NAMES.text('pdf_publish_without_docling')
+WITH_TRANSCRIPTION = NAMES.text('pdf_publish_with_transcription')
+TRANSCRIPTION = NAMES.text('transcription_method')
+UNKNOWN = NAMES.field('marker', 'unknown')
+
+
+def transcribed_pages(reviews):
+    return sorted(int(p) for p, r in reviews.items() if r.get('transcription') is not None)
+
+
+def extractor_tool(extraction, reviews):
+    """The tool name of a text layer package in the reading edition's extractor name, with its marks."""
+    return (TEXT_LAYER_EXTRACTOR + (WITHOUT_DOCLING if extraction.get('without_docling') is True else '')
+            + (WITH_TRANSCRIPTION if transcribed_pages(reviews) else ''))
+
+
+def marking_errors(extraction, reviews, extractor_name=None):
+    """Errors when an extraction without Docling or an agent's transcription is not marked as such."""
+    errors = []
+    pages = transcribed_pages(reviews)
+    if pages and extraction.get('without_docling') is not True:
+        errors.append('Pages %s are marked as transcribed, but the extraction is not marked as made without Docling' % pages)
+    # The extraction names the pages without a usable text layer, and it is bound by the package's hashes, so a mark
+    # cannot be taken off a page afterwards.
+    wanted = sorted(extraction.get('transcribe_pages') or []) if extraction.get('without_docling') is True else pages
+    if pages != wanted:
+        errors.append('The extraction names pages %s as transcribed from the page image, but the page review marks %s' % (wanted, pages))
+    for p in pages:
+        review, mark = reviews[str(p)], reviews[str(p)]['transcription']
+        if not isinstance(mark, dict) or mark.get('method') != TRANSCRIPTION:
+            errors.append(f'Page {p}: the transcription mark must name the method "{TRANSCRIPTION}"')
+            continue
+        for field in ('agent', 'model', 'model_id', 'date'):
+            if not isinstance(mark.get(field), str) or not mark[field].strip() or mark[field] != review.get(field):
+                errors.append(f'Page {p}: the transcription mark must name the {field} of the page review (apply_page_check.py fills it in)')
+        if mark.get('agent') == UNKNOWN:
+            errors.append(f'Page {p}: a transcription must name the agent that made it')
+        if review.get('seen_as') != term('image'):
+            errors.append(f'Page {p}: a transcribed page must be seen as an image')
+    if extractor_name is not None and extraction.get('tool') == term('pdf-text-layer'):
+        want = extractor_tool(extraction, reviews)
+        if not str(extractor_name).startswith(want) or (WITHOUT_DOCLING in str(extractor_name)) != (extraction.get('without_docling') is True):
+            errors.append(f'The reading edition\'s extractor name must begin with "{want}", so the way the text was made can be seen')
+    return errors
+
+
 def _letters(text):
     return ''.join(ch for ch in unicodedata.normalize('NFKC', text) if not ch.isspace())
 
@@ -329,6 +380,10 @@ def inspect_reading(root, path, data=None, body=None):
                                                        for p in range(1, count + 1)})
         if text_layer_errors:
             raise ValueError('; '.join(text_layer_errors))
+    if (base / 'extraction.json').is_file():
+        unmarked = marking_errors(read_json(base / 'extraction.json'), reviews, (data.get('extractor') or {}).get('name', ''))
+        if unmarked:
+            raise ValueError('; '.join(unmarked))
     coverage = term('partial') if partial else term('full')
     if data.get('coverage') != coverage or manifest.get('coverage') != coverage:
         raise ValueError('coverage does not match the current page review')

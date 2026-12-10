@@ -279,28 +279,33 @@ def graphics_reason(g):
  if g.get('images'):return 'the page has images that the text layer does not render'
  if g.get('paths_drawn',0)>=VECTOR:return 'the page has vector graphics (e.g. a diagram or QR code) that the text layer does not render'
  return None
-def text_layer_package(pdf,out):
+def text_layer_package(pdf,out,without_docling=False):
  """Raw bundle for a short browser printout from the PDF's text layer. The same files as a Docling bundle, so
- publication and the validator use the same contract; the raw text is the text layer split into paragraphs, nothing else."""
+ publication and the validator use the same contract; the raw text is the text layer split into paragraphs, nothing else.
+ without_docling: for a bank without the package pdf-full. A PDF of any length is taken, and a page without a
+ usable text layer (empty, or a scan) is not refused: it gets a page image and the mark `transcription`, and the agent
+ transcribes it from the image. The extraction is marked `without_docling`, and publication carries the marks on."""
  from pdf_three_layers import extract as text_layer_path
- from pdf_contract import image_required,SHORT_BROWSER_PRINTOUT,TEXT_LAYER_FORMAT
+ from pdf_contract import image_required,SHORT_BROWSER_PRINTOUT,TEXT_LAYER_FORMAT,TRANSCRIPTION
  from page_compare import pdf_pages
  from importlib.metadata import version
  pdf=Path(pdf);out=Path(out)
  if out.exists():raise FileExistsError('The work folder already exists; raw results are not overwritten')
  native=text_layer_path(pdf);sha=native['source_sha256'];pages=native['pages']
- if len(pages)>SHORT_BROWSER_PRINTOUT:raise ValueError(f'The text-layer route is only for short browser printouts (at most {SHORT_BROWSER_PRINTOUT} pages); use Docling')
+ if len(pages)>SHORT_BROWSER_PRINTOUT and not without_docling:raise ValueError(f'The text-layer route is only for short browser printouts (at most {SHORT_BROWSER_PRINTOUT} pages); use Docling. Without the package pdf-full, and after the owner\'s no to adding it: --text-layer --without-docling')
  is_empty=[x['page'] for x in pages if not (x['text'] or '').strip()]
- if is_empty:raise ValueError(f'Page {is_empty} has no text layer; use Docling')
+ if is_empty and not without_docling:raise ValueError(f'Page {is_empty} has no text layer; use Docling. Without the package pdf-full, and after the owner\'s no to adding it: --text-layer --without-docling')
  facts=pdf_pages(pdf);scan=[p for p,f in facts.items() if f.get('scanning')]
- if scan:raise ValueError(f'Page {scan} is a scan; the text layer is not clean, use Docling')
+ if scan and not without_docling:raise ValueError(f'Page {scan} is a scan; the text layer is not clean, use Docling. Without the package pdf-full, and after the owner\'s no to adding it: --text-layer --without-docling')
+ no_layer=set(is_empty)|set(scan)
  graphics=page_graphics(pdf)
  def dump(path,value):
   with path.open('x',encoding='utf-8') as f:json.dump(value,f,ensure_ascii=False,indent=2);f.write('\n')
  out.mkdir(parents=True);(out/'docling-pages').mkdir()
  dump(out/'raw-pdf.json',native)
  dump(out/'extraction.json',dict(tool=term('pdf-text-layer'),version=TEXT_LAYER_VERSION,extractor='pypdf',extractor_version=version('pypdf'),
-  pypdfium2=version('pypdfium2'),method="The PDF's text layer split into paragraphs at line breaks; no Docling and no OCR."))
+  pypdfium2=version('pypdfium2'),method="The PDF's text layer split into paragraphs at line breaks; no Docling and no OCR.",
+  **(dict(without_docling=True,transcribe_pages=sorted(no_layer),without_docling_reason='The package pdf-full was not installed. Pages without a usable text layer are transcribed from the page image by the agent and marked as such.') if without_docling else {})))
  artifacts=['raw-pdf.json','extraction.json'];reviews={};requires_list=[]
  import pypdfium2 as pdfium
  for x in pages:
@@ -311,13 +316,14 @@ def text_layer_package(pdf,out):
   for suffix in ('reading','all-text'):
    with (out/f'docling-pages/{p:03d}-{suffix}.txt').open('x',encoding='utf-8') as f:f.write(text)
   artifacts+=[f'docling-pages/{p:03d}.json',f'docling-pages/{p:03d}-reading.txt',f'docling-pages/{p:03d}-all-text.txt']
-  reason_text=(graphics_reason(graphics.get(p,{})) or ('the text layer has invisible text' if invisible else image_required(text,term('checked'))))
+  reason_text=(NAMES.text('prepare_no_text_layer') if p in no_layer else graphics_reason(graphics.get(p,{})) or ('the text layer has invisible text' if invisible else image_required(text,term('checked'))))
   from pdf_postprocess import ligatures
   lig_text,lig=ligatures(text)  # ligature characters as letters, as a machine proposal
   review=dict(source_sha256=sha,page=p,raw_file=f'docling-pages/{p:03d}-reading.txt',raw_text_sha256=digest_text(text),
    reading_file=f'docling-pages/{p:03d}' + term('-checked.txt'),reading_sha256=digest_text(lig_text),status=term('not-rechecked'),
    reviewer=UNKNOWN,date=None,agent=UNKNOWN,model=UNKNOWN,model_version=UNKNOWN,model_id=UNKNOWN,observations=[],seen_as=None,
    image_needed=reason_text,issues=[NAMES.text('prepare_review_unchecked')],changes=lig,preserved_metadata=[])
+  if p in no_layer:review['transcription']=dict(method=TRANSCRIPTION,agent=UNKNOWN,model=UNKNOWN,model_id=UNKNOWN,date=None)
   if reason_text:
    # A page image only where the comparison requires it.
    doc=pdfium.PdfDocument(str(pdf))
@@ -365,7 +371,7 @@ def extract(root,title,date,apply,shrunk,refresh=False,pdf_options=None,actor=No
   if f.suffix.lower()=='.pdf':
    if sha!=m.get('sha256'):raise ValueError("The PDF original's registered hash does not match; resolve the change first")
    if not pdf_options:
-    done.append(dict(title=title,path=m['path'],status=term('awaiting-docling'),reason='A PDF requires --pdf-config and --pdf-work (or --text-layer and --pdf-work for a short browser printout); no pypdf reading edition is written.'))
+    done.append(dict(title=title,path=m['path'],status=term('awaiting-docling'),reason='A PDF requires --pdf-config and --pdf-work (or --text-layer and --pdf-work for a short browser printout, or with --without-docling in a bank without the package pdf-full); no pypdf reading edition is written.'))
     continue
    import subprocess
    from pdf_contract import inside,read_json
@@ -373,16 +379,17 @@ def extract(root,title,date,apply,shrunk,refresh=False,pdf_options=None,actor=No
    from source_paths import work_path_ok
    if not work_path_ok(root,work):raise ValueError('The PDF work folder must be in ' + own_term('.local') + '/ or outside the bank')
    if pdf_options.get('text_layer'):
-    out=work/d['id']/(sha[:12]+term('-text-layer-')+TEXT_LAYER_VERSION)
+    reduced=bool(pdf_options.get('without_docling'))
+    out=work/d['id']/(sha[:12]+term('-text-layer-')+TEXT_LAYER_VERSION+('-without-docling' if reduced else ''))
     if out.exists():
      bundle=read_json(out/'bundle.json')
      if bundle['source_sha256']!=sha:raise ValueError('The work bundle has another PDF version')
      for name,h in bundle['artifacts'].items():
       if hashlib.sha256(inside(out,name).read_bytes()).hexdigest()!=h:raise ValueError('An existing raw result has changed')
      requires_list=[int(p) for p,r in read_json(out/'reviews-template.json').items() if r.get('image_needed')]
-    else:requires_list=text_layer_package(f,out)
+    else:requires_list=text_layer_package(f,out,reduced)
     done.append(dict(title=title,path=m['path'],status=term('draft-for-page-check'),bundle=str(out),image_needed=requires_list,
-     reason='Raw bundle from the text layer (short browser printout). Look at the pages in image_needed as images, compare the rest as text, and publish with --publish-pdf. The bank has not been changed yet.'))
+     reason=('Raw bundle from the text layer, made without Docling and marked as such. Look at the pages in image_needed as images; a page marked transcription in reviews-template.json has no usable text layer and is transcribed from its image. Compare the rest as text, and publish with --publish-pdf. The bank has not been changed yet.' if reduced else 'Raw bundle from the text layer (short browser printout). Look at the pages in image_needed as images, compare the rest as text, and publish with --publish-pdf. The bank has not been changed yet.')))
     continue
    config=Path(pdf_options['config']).resolve();settings=read_json(config)
    out=work/d['id']/(sha[:12]+'-'+hashlib.sha256(config.read_bytes()).hexdigest()[:12])
@@ -393,7 +400,7 @@ def extract(root,title,date,apply,shrunk,refresh=False,pdf_options=None,actor=No
      if hashlib.sha256(inside(out,name).read_bytes()).hexdigest()!=h:raise ValueError('An existing raw result has changed')
    else:
     command=[sys.executable,str(Path(__file__).with_name('pdf_docling.py')),str(f),str(out),'--config',str(config)]
-    process=subprocess.run(command,capture_output=True,text=True)
+    process=subprocess.run(command,capture_output=True,text=True, encoding='utf-8')
     if process.returncode:
      # a partial raw bundle is moved aside with a failure mark, so a new run can start
      aside=out.with_name(out.name+term('-failed-')+datetime.datetime.now().strftime('%Y%m%dT%H%M%S'))
@@ -477,6 +484,7 @@ def main():
  ap.add_argument('--all',action='store_true');ap.add_argument('--source');ap.add_argument('--report');ap.add_argument('--root',default=str(ROOT));ap.add_argument('--no-cache',action='store_true',help='read all PDFs again and renew the cache')
  ap.add_argument('--pdf-config',type=Path);ap.add_argument('--pdf-work',type=Path)
  ap.add_argument('--material',help='bank path of the material to extract or renew, e.g. an XML next to a PDF');ap.add_argument('--text-layer',action='store_true',help="short browser printout: raw bundle from the PDF's text layer without Docling")
+ ap.add_argument('--without-docling',action='store_true',help="with --text-layer, in a bank without the package pdf-full and after the owner's no to adding it: a PDF of any length, pages without a text layer are transcribed by the agent, and the reading edition is marked")
  ap.add_argument('--publish-pdf',type=Path);ap.add_argument('--reviews',type=Path);ap.add_argument('--actor',type=Path)
  ap.add_argument('--publish-form',action='store_true');ap.add_argument('--source-note',type=Path)
  ap.add_argument('--replace-reading',help="bank path of the reading edition that a new original of the same source replaces after the owner's decision (ingest-source step 2.2); it is renewed as a new version",default=None)
@@ -499,8 +507,9 @@ def main():
   titles=Path(a.titles).read_text(encoding='utf-8').split('\n') if a.titles else [a.source]
   if a.text_layer:
    if not a.pdf_work or a.pdf_config:ap.error('--text-layer is used with --pdf-work and without --pdf-config')
-   pdf_options=dict(work=a.pdf_work,text_layer=True)
+   pdf_options=dict(work=a.pdf_work,text_layer=True,without_docling=a.without_docling)
   else:
+   if a.without_docling:ap.error('--without-docling is used with --text-layer')
    if bool(a.pdf_config)!=bool(a.pdf_work):ap.error('--pdf-config and --pdf-work are used together')
    pdf_options=dict(config=a.pdf_config,work=a.pdf_work) if a.pdf_config else None
   actor=json.loads(a.actor.read_text(encoding='utf-8')) if a.actor else None

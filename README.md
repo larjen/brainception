@@ -3,7 +3,7 @@
 
 A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
 
-Version 0.10.0 (build 7901a8bf).
+Version 0.11.0 (build c3dd974c).
 
 ## Install
 
@@ -23,8 +23,8 @@ The bank is set up on your computer and stays there. Nothing is pushed to this r
 
 - An AI coding agent that reads `AGENTS.md` or `CLAUDE.md` and the skills in `.claude/skills/`.
 - Git is optional. With Git the bank keeps its history: a deleted file can be fetched back, checks cover only what changed, and the bank can be kept in a private GitHub repository if the owner wants. Without Git the bank works all the same; nightly maintenance and export need Git, and the bank can be put under Git later.
-- Python 3.9 or later with the package PyYAML: `python3 -m pip install --user -r .scripts/requirements.txt` (where `python3` does not exist, as on many Windows machines, use `python` or `py`).
-- Only for PDF sources: Python 3.12 or newer (the agent also finds one installed by uv), from which the agent builds local environments and fetches models, about 2 GB in a hidden folder, on the owner's yes. Without them the bank works for everything else, and PDF support can be added at any time.
+- Python 3.9 or later, and nothing else: no packages are installed. The one library the scripts use, PyYAML, comes with the brain as source in `.scripts/yaml/` (MIT). Where `python3` does not exist, as on many Windows machines, use `python` or `py`.
+- Only for PDF sources, and only if the owner asks for it: one of two extra packages in a hidden folder. The light one, about 80 MB, reads a PDF's own text layer and builds with the same Python. The full one, about 2.2 GB, adds Docling and OCR for long, complex and scanned PDFs and needs Python 3.12 or newer (the agent also finds one installed by uv). The agent shows the for and against of each and fetches nothing without the owner's yes. Without them the bank works for everything else, and a package can be added or removed at any time.
 - A Markdown reader such as Obsidian is useful for reading and overview. It is not required.
 
 ## First start
@@ -63,14 +63,15 @@ The agent picks the skill from the task; `00-System/Workflows.md` says which. Th
 | `link-notes` | core | Choose and write the connection between two notes from the relation registry, with test questions, one reasoning line per connection and proposals instead of direct connections to the owner's own notes. Use in every task that connects notes. |
 | `log-improvement` | core | Shared block that records gaps and errors, including the agent's own, in 00-System/Improvements.md without changing the bank. Used by every skill at the end, and when an agent discovers an error or a rule gap or gets a correction from the owner. Whether a wish or a correction from the owner is a repetition is decided first with recurring-needs. |
 | `maintain` | maintenance | Curate the bank's content in small, safe batches – source check, check depth, duplicates, tensions, statements without a source – also nightly without the owner. Use when the owner wants to curate or maintain the bank, or asks what the bank is missing or how it stands. For gaps in rules, skills and scripts, use improve-bank. |
+| `manage-packages` | core | Show, add, check and remove the bank's extra packages – pdf-light and pdf-full – with a short for and against for each, and only on the owner's yes. Use when the owner asks what can be added to the bank, wants PDF support, wants to free disk space or remove a package, and from set-up-bank and prepare-source when a package is offered. |
 | `merge-duplicates` | housekeeping | Find and merge duplicate notes and PDFs – people, organisations, sources, statements and topics – with verified identity and every origin kept. Use when the owner wants to clean up duplicates, or when two notes about the same thing, the same URL or the same PDF turn up. |
 | `ocr-image` | pdf | Read text in images or selected PDF pages with local OCR and keep engine, version, positions and raw result. Use for scanned text, text in images and checking PDF extracts. Use source-check to assess statements; OCR is not a subject-matter source check. |
 | `opinions` | core | Record, confirm, change and find the owner's own statements and own words, marked as the owner's. Use when the owner says what the owner thinks ("I think", "I agree"), answers an opinion proposal, wants to change an opinion or asks what the owner thinks. |
-| `prepare-source` | core | Check source material and prepare the reading edition in the source's folder – PDF with local Docling or, for short browser printouts, the text layer, preserved raw layers, page check and version preservation; other formats with the existing extract. Use source-check to verify statements. |
+| `prepare-source` | core | Check source material and prepare the reading edition in the source's folder – PDF with local Docling or, for short browser printouts and in a bank without the full PDF package, the text layer, preserved raw layers, page check and version preservation; other formats with the existing extract. Use source-check to verify statements. |
 | `queue-source` | core | Put a file or URL the owner wants in the bank into the source queue 01-Inbox/Queue for later ingestion. Use when the owner sends a file or a link as a source, also without a message, or asks what is in the queue. Use ingest-source for "ingest now" or "run the queue". |
 | `recurring-needs` | improvement | Decide whether a wish, a question or a process correction from the owner is a repetition, and record it as a candidate for a new or improved skill. Use at the second independent occurrence of the same practical need, at repeated process corrections, or when the owner asks about recurring needs and possible skills. The item itself is written with log-improvement. |
 | `review-night-run` | maintenance | Review a night's maintenance on main together with the owner – report, rule check and at least three spot checks of the night's decisions against the sources – and fix or roll back only on the owner's yes. Use when the owner asks what the night run found, or wants to review a night. |
-| `set-up-bank` | core | Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer PDF support, check and log, and with Git make the first commit and offer a private GitHub repository. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank. |
+| `set-up-bank` | core | Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer the extra packages with their for and against, check and log, and with Git make the first commit and offer a private GitHub repository. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank. |
 | `shrink-pdf` | pdf | Shrink large PDF copies of online sources without changing text or page count, and record the replacement in the source note and the register of shrunk attachments. Use when the owner wants to shrink or compress PDFs, or when new PDFs take up a lot of space. |
 | `source-check` | maintenance | Check statements against the source's original, correct overstated renderings with traceability, run counterpoint and triage affected tensions. Use when the owner asks for a source check or quality assurance, asks whether a statement holds, and before a statement carries a point. Each statement is checked with the block check-statement. |
 | `source-coverage` | maintenance | Check whether an existing source's central claims, opinions, arguments and caveats are in the bank, and fill documented gaps. Use when the owner asks whether everything important has been extracted. Use source check for correctness and ingest-source for new sources. |
@@ -86,7 +87,7 @@ The core is setup, sources, statements, opinions, projects, logs and the check. 
 | Module | What | Files |
 | --- | --- | --- |
 | pdf | PDF sources with a page check, OCR and shrinking. Needs the local docling and ocr environments (Python 3.12 or newer). | 22 |
-| fetchers | Fetching YouTube subtitles, X posts and web pages as source material. Uses the internet. | 6 |
+| fetchers | Fetching YouTube subtitles, X posts and web pages as source material. Uses the internet. | 5 |
 | career | Career notes and the career overview. | 2 |
 | maintenance | Curation in batches, also at night, with source check, source coverage and the review of a night run. | 9 |
 | housekeeping | Merging duplicates, moving old history, the monthly clean-up and closing projects. | 7 |

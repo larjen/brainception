@@ -126,7 +126,7 @@ class DoclingCrashTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / 'raw'
             p = subprocess.run([sys.executable, '-c', CRASH, str(Path(tmp) / 'a.pdf'), str(out),
-                                str(Path(__file__).resolve().parent)], capture_output=True, text=True)
+                                str(Path(__file__).resolve().parent)], capture_output=True, text=True, encoding='utf-8')
             self.assertEqual(p.returncode, -signal.SIGSEGV)
             marker = json.loads((out / term('page-in-progress.json')).read_text(encoding='utf-8'))
             self.assertEqual(marker['page'], 1)

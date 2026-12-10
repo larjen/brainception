@@ -123,7 +123,7 @@ class CommandTests(unittest.TestCase):
         self.page = self.root / '00-System/Improvements.md'
         self.page.write_text("---\nid: system-improvements\ntype: system\nupdated: '2026-11-01'\n---\n# Improvements\n" + item('IMP-001')
                              + item('IMP-002', 'approved', APPROVED_LINE) + item('IMP-003', 'done', APPROVED_LINE + COMPLETED_LINE), encoding='utf-8')
-        self.run_cmd = lambda *a: subprocess.run([sys.executable, str(self.root / '.scripts/improvement_register.py'), *a], capture_output=True, text=True, cwd=self.root)
+        self.run_cmd = lambda *a: subprocess.run([sys.executable, str(self.root / '.scripts/improvement_register.py'), *a], capture_output=True, text=True, encoding='utf-8', cwd=self.root)
 
     def test_proposed_only_on_a_candidate(self):
         before = self.page.read_text(encoding='utf-8')

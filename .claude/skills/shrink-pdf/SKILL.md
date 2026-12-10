@@ -15,13 +15,13 @@ The rule is in [Agent instructions](../../../00-System/Agent%20instructions.md) 
 | Takes | a PDF copy of an online source in `Source-material/` |
 | Delivers | a smaller PDF with the same text and page count, recorded in `00-System/curation/shrunk-attachments.json` and the source note |
 | Object types | `source` |
-| Uses | `prepare-source`, `write-log`, `log-improvement` |
+| Uses | `prepare-source`, `manage-packages`, `write-log`, `log-improvement` |
 | Needs the owner's yes | no; in a bank without Git, yes (the original is then not kept anywhere) |
 | Runs without the owner | no |
 
 ## Setup
 
-Shrinking runs in the bank's `.local/venv-pdf` (`.scripts/requirements-pdf.txt`), the OCR comparison in `.local/venv-docling`; the two must not be mixed. Check with `python3 .scripts/local_env.py --status`, and run with `python3 .scripts/local_env.py --run pdf -- .scripts/shrink_pdf.py …` and `--run ocr -- .scripts/shrink_image_text.py …`. Candidates and reports go in `.local/work/shrink/`. Packages are installed only within the owner's permission. No particular home folder, shell or interpreter path is required. Use the shared Python programs, not the operating system's own PDF filters.
+Shrinking runs with the role `pdf` (the package `pdf-light`), the OCR comparison with the role `ocr` (the package `pdf-full`); the two environments must not be mixed. A missing package is offered and added as [manage-packages](../manage-packages/SKILL.md) says. Without `pdf-full`, a file whose trial run shows `image_pages` is not shrunk, because the image text cannot be compared. Check with `python3 .scripts/local_env.py --status`, and run with `python3 .scripts/local_env.py --run pdf -- .scripts/shrink_pdf.py …` and `--run ocr -- .scripts/shrink_image_text.py …`. Candidates and reports go in `.local/work/shrink/`. Packages are installed only within the owner's permission. No particular home folder, shell or interpreter path is required. Use the shared Python programs, not the operating system's own PDF filters.
 
 ## Running
 

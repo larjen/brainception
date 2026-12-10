@@ -18,6 +18,7 @@ Overviews – only those with content.
 Lists with more than 15 items are folded.
 Python and PyYAML only.
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import argparse, collections, json, re, sys
 import yaml
 from pathlib import Path

@@ -20,7 +20,8 @@ if __name__=='__main__':
 try:import yaml
 except ModuleNotFoundError as e:
  # the same message as setup gives, instead of a traceback.
- raise SystemExit("a Python module is missing (%s); the bank needs PyYAML: with the owner's yes, run python3 -m pip install --user -r .scripts/requirements.txt, then run the check again"%e)
+ import explain_errors
+ raise SystemExit("a Python module is missing (%s): %s; then run the check again"%(e,explain_errors.YAML_MISSING))
 ROOT=Path(__file__).resolve().parents[1]
 REPEATED_FIELDS={}  # path -> lines about a top-level field that stands more than once in the front matter
 def repeated_front_fields(fm):

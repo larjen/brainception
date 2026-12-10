@@ -22,6 +22,7 @@ skills identical across banks, while each bank keeps folders and values in its o
   python3 .scripts/bank_schema.py --check    # check settings and locale files; exit 1 on errors
   python3 .scripts/bank_schema.py --types    # allowed field values in the bank's language (types.json holds keys)
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import json
 import re
 import sys

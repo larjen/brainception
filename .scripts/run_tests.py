@@ -25,7 +25,7 @@ def test_env():
     """The environment for a test, without the variables that tie git to one repository. In a hook,
     GIT_INDEX_FILE can name the commit's own temporary index, and a test that runs `git add` in its own folder would
     overwrite it. Git itself lists the variables; GIT_INDEX_FILE, GIT_DIR and GIT_WORK_TREE are always removed."""
-    r = subprocess.run(['git', 'rev-parse', '--local-env-vars'], capture_output=True, text=True)
+    r = subprocess.run(['git', 'rev-parse', '--local-env-vars'], capture_output=True, text=True, encoding='utf-8')
     drop = {'GIT_INDEX_FILE', 'GIT_DIR', 'GIT_WORK_TREE'} | set(r.stdout.split() if r.returncode == 0 else [])
     return dict({k: v for k, v in os.environ.items() if k not in drop}, BANK_TEST_LOCALE='en')
 
@@ -49,7 +49,7 @@ def main():
         start = time.time()
         cmd = [str(ROOT / '.scripts/local_env.py'), '--run', 'validate', '--'] if has_environment else []
         r = subprocess.run([sys.executable, *cmd, str(t.relative_to(ROOT))],
-                           cwd=ROOT, capture_output=True, text=True, env=env)
+                           cwd=ROOT, capture_output=True, text=True, encoding='utf-8', env=env)
         output_lines = (r.stdout + r.stderr).strip().splitlines()
         status = 'OK' if r.returncode == 0 else 'FAIL'
         print('%-4s %-38s %5.1fs  %s' % (status, t.name, time.time() - start, output_lines[-1] if output_lines else ''))

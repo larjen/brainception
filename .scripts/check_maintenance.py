@@ -213,10 +213,10 @@ ADD_CHECK={'00-System/%s.md'%NAMES.file('improvements'):only_added_improvements,
 def text_at(ref,path):
  try:return git('show',f'{ref}:{path}')
  except subprocess.CalledProcessError:return None
-def git(*a):return subprocess.run(['git','-C',str(R),*a],capture_output=True,text=True,check=True).stdout
+def git(*a):return subprocess.run(['git','-C',str(R),*a],capture_output=True,text=True, encoding='utf-8',check=True).stdout
 def git_grep(*a):
  """git grep exits 1 when nothing matches; that is an empty result, not an error."""
- r=subprocess.run(['git','-C',str(R),'grep',*a],capture_output=True,text=True)
+ r=subprocess.run(['git','-C',str(R),'grep',*a],capture_output=True,text=True, encoding='utf-8')
  if r.returncode>1:raise subprocess.CalledProcessError(r.returncode,r.args,r.stdout,r.stderr)
  return r.stdout
 STATEMENT=('claim','first_principle','opinion')

@@ -67,7 +67,7 @@ WARNINGS = {
 def run_json(args, root=ROOT):
     """Run one of the bank's scripts and return its JSON from standard output. Exit code ≠ 0 is allowed
     (validate.py and queue_source.py --verify report problems that way), but the output must be JSON."""
-    r = subprocess.run([sys.executable, *args], cwd=root, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, *args], cwd=root, capture_output=True, text=True, encoding='utf-8')
     try:
         return json.loads(r.stdout)
     except json.JSONDecodeError:

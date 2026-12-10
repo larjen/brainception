@@ -15,7 +15,7 @@ Rotated table (--rotated, read with the page turned 90° counter-clockwise): --c
 bottom, the rows follow x from the left. Instead of --rows, --row-names can find each row's start at the
 first occurrence of the row name; --end is the last boundary. Line breaks in a cell become spaces. Soft hyphens
 at line breaks are reported in "hyphens", so the agent decides them on the page image; they are not removed
-silently. Needs pypdfium2 (the docling or ocr environment).
+silently. Needs pypdfium2 (the pdf, docling or ocr role).
 """
 from bank_schema import term  # values and keys in the bank's language
 import argparse

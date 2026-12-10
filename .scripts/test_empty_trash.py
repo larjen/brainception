@@ -116,7 +116,7 @@ class EmptyTrash(unittest.TestCase):
 
     def test_delete_refuses_what_git_could_not_give_back(self):
         import subprocess
-        git = lambda *a: subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.org', '-C', str(self.root), *a], capture_output=True, text=True)
+        git = lambda *a: subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.org', '-C', str(self.root), *a], capture_output=True, text=True, encoding='utf-8')
         git('init', '-q'); git('add', '-A'); git('commit', '-q', '-m', 'x')
         log = '34-Conversations/Old batch – Agent 2026-11-01.md'
         (self.root / log).write_text('---\ntype: conversation\ncreated: 2026-11-01\n---\nchanged\n', encoding='utf-8')

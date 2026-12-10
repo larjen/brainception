@@ -1,6 +1,6 @@
 ---
 name: set-up-bank
-description: Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer PDF support, check and log, and with Git make the first commit and offer a private GitHub repository. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank.
+description: Set up a blank brain for its new owner on first start – ask the owner's name and the content language, run setup_bank.py, offer the extra packages with their for and against, check and log, and with Git make the first commit and offer a private GitHub repository. Use when 00-System/bank.json is missing, or when the owner asks to set up the bank.
 ---
 
 # Set up bank
@@ -18,21 +18,20 @@ Follow [Agent instructions](../../../00-System/Agent%20instructions.md). Talk to
 | Takes | a blank brain without `00-System/bank.json`; the owner's answers to two questions |
 | Delivers | `bank.json`, folders, templates, the owner's person note and the bank's own pages in the content language, the link `.agents/skills`, a setup log; with Git also a repository with the hook, the first commit and, if the owner wants, a private GitHub repository |
 | Object types | `person`, `system`, `conversation` |
-| Uses | `write-log`, `log-improvement`; afterwards `queue-source`, `opinions`, `journal`, `assign-topics` and `update-bank` |
-| Needs the owner's yes | yes: to the summary before setup, to fetching PDF packages and models, to creating a GitHub repository, and to every push |
+| Uses | `manage-packages`, `write-log`, `log-improvement`; afterwards `queue-source`, `fetch-transcript`, `opinions`, `journal`, `assign-topics` and `update-bank` |
+| Needs the owner's yes | yes: to the summary before setup, to every extra package that is fetched, to creating a GitHub repository, and to every push |
 | Runs without the owner | no |
 
 ## 1. Check that the bank is blank
 
 ```bash
 python3 --version
-python3 -c "import yaml; print(yaml.__version__)"
 python3 .scripts/bank_schema.py
 python3 .scripts/vcs.py
 ```
 
-The scripts need Python 3.9 or later and the package PyYAML. Where `python3` does not exist, as on many Windows machines, use `python` or `py` in every command. If the second command fails, tell the owner that one package must be fetched from the internet, and install it only on the owner's yes: `python3 -m pip install --user -r .scripts/requirements.txt`. Without it neither setup, validation nor the test suite can run.
-Why: installing fetches code from outside, so the owner decides, and setup refuses to start without the package.
+The scripts need Python 3.9 or later and nothing else: no package is installed. The one library they use, PyYAML, comes with the brain as source in `.scripts/yaml/`. Where `python3` does not exist, as on many Windows machines, use `python` or `py` in every command. If there is no Python at all, or it is older than 3.9, stop and tell the owner so in plain words, with how to get Python for the owner's system; installing it is the owner's own step. If a script says the folder `.scripts/yaml` is missing, the copy of the brain is incomplete: fetch it again, and install nothing in its place.
+Why: a new owner should be able to start with Python alone, and a missing piece must be said at the first command, not worked around.
 
 Git is an option. `vcs.py` says whether it is installed (`git_installed`). Without it, tell the owner in two lines that the bank works without Git, and that Git adds history: a deleted file can be fetched back, checks cover only what changed, and the bank can be kept in a private GitHub repository. Ask whether the owner wants to install Git first; on a no, or no answer, go on without it. Installing Git is the owner's own step on the owner's machine; say how for the system, and do not install it yourself.
 Why: a new owner should be able to start without a developer tool, but should know what Git would give before choosing.
@@ -64,7 +63,7 @@ python3 .scripts/setup_bank.py --owner "<name>" --language <code>
 
 The script writes `bank.json`, creates the folders, puts the template set in place, creates the owner's person note and the bank's own pages, creates `.agents/skills`, and with Git runs `git init` and sets `core.hooksPath` to `.githooks`; then it writes the overviews and the navigation. `git` in the result says whether the bank is under Git; without Git a note says what the bank lacks, and you tell the owner. It never overwrites a note or a page that exists, but it renders the system text (skills, rules, scripts, `AGENTS.md`, `CLAUDE.md`) in the bank's locale, by putting each name back at the place the export recorded: `rendered` lists those files. A rendered file that was changed after the export stops setup before the first write; show the owner the files it names. Show the owner the `written` list in short form, and any `skipped` files: they existed already and were left as they were. Tell the owner the `notes`: a bank cloned from the brain's public repository keeps that repository as `upstream` and never pushes there (new versions are taken with the skill `update-bank`, also in a bank without Git); where the system allows no links (Windows outside developer mode), `.agents/skills` is not made, and the skills are still in `.claude/skills/`. On `"error"`, show it and stop. The script checks the package, the template sets and the export's paths before it writes anything, and if a later step fails it removes `bank.json` again, so setup can run again once the cause is fixed.
 
-## 5. Offer PDF support
+## 5. Offer the extra packages
 
 First create the local folder; it fetches nothing and needs no question:
 
@@ -72,25 +71,10 @@ First create the local folder; it fetches nothing and needs no question:
 python3 .scripts/local_env.py --init
 ```
 
-Then ask one question, and make it plain that it concerns PDF sources only: the bank can prepare PDFs, with a page check and bound citations, once packages and models are fetched from the internet (about 2 GB in the hidden `.local/`, never in Git). Everything else works without them: notes, opinions, the journal, web pages, text sources and their statements, validation and the test suite (the tests that need PDF packages are skipped). Say that a no can be changed at any time: the owner can ask for PDF support later, and the agent offers it again the first time a PDF source is to be prepared.
-Why: a download is the owner's decision, and the question must say what it is for, so a no to PDFs is not read as a no to the bank.
+Then show the owner the short overview from [manage-packages](../manage-packages/SKILL.md) step 2: what the bank does with no package, what `pdf-light` and `pdf-full` give, and the for and against of each, with their sizes. Make it plain that the packages concern PDF sources only and that everything else works now: notes, opinions, the journal, web pages, text sources and their statements, YouTube subtitles with `fetch-transcript`, validation and the test suite (the tests that need PDF packages are skipped). The owner chooses none, one of the packages, or to wait; say that the choice can be changed at any time, that a package can be removed again, and that the agent offers a package the first time a source needs it.
+Why: a download is the owner's decision, the owner can only choose when the against is shown beside the for, and a no to PDFs must not be read as a no to the bank.
 
-With the owner's yes, find a Python for the PDF reader. The search fetches nothing and also finds a Python installed by uv or the Windows launcher:
-
-```bash
-python3 .scripts/local_env.py --find-python docling
-```
-
-It needs Python 3.12 or newer and prefers 3.12, the version the pinned packages were tested with; a newer one gives a warning, not a stop. If it finds none, show its `guidance`: with uv on the machine, `uv python install 3.12` fetches a Python, which is one more download and needs its own yes; otherwise the owner installs Python 3.12 and the search runs again. Then build and check:
-
-```bash
-python3 .scripts/local_env.py --build docling --python <the python found>
-python3 .scripts/local_env.py --build pdf
-python3 .scripts/local_env.py --fetch-models
-python3 .scripts/local_env.py --status
-```
-
-On a no, or if a step fails, go on without it, and repeat that PDF support can be added later. Record the answer in the setup log (step 7).
+With the owner's yes to a package, add and check it as `manage-packages` step 4 says. On a no, on wait, or if a step fails, go on without it: say what failed, and repeat that a package can be added later. Record the answer in the setup log (step 7).
 
 ## 6. Check
 
@@ -107,15 +91,19 @@ Write a setup log with `write-log` (`python3 .scripts/traces.py new --category c
 
 Without Git, the bank is ready once the log is written: skip the rest of this step and step 8.
 
-With Git, make the first commit. The repository is new and holds only the blank brain and what setup wrote, so every file is added: run `git status --short`, check that nothing outside the bank's own files is listed, and add the untracked files by name:
+With Git, make the first commit. It holds everything setup touched: the new files, and in a bank cloned from the brain's repository also the system files setup rendered in the bank's language and the template set it moved. Stage them with the bank's own command, which adds each file by name and works the same on every system:
 
 ```bash
-git ls-files --others --exclude-standard -z | xargs -0 git add --
+git status --short
+python3 .scripts/vcs.py --stage-setup
 git status --short
 git commit -m "<Set up the bank, in the content language>"
 ```
 
-The commit changes `.scripts/`, so the hook runs the test suite first. If it stops the commit, show the owner the failing tests and record them with `log-improvement`; never bypass the hook with `--no-verify`.
+Before staging, check in the first `git status --short` that nothing outside the bank's own files is listed. The command prints how many files were new, changed and deleted; `left_unstaged` must be empty, and the second status must show every line staged. After the commit, `git status --short` must be empty: if a file is left, show it to the owner and record it with `log-improvement`. The command refuses once the bank's settings file is committed, so it is never a way to stage another task's files.
+Why: a first commit that takes only the new files leaves the bank with system files that look like another agent's unfinished work, and no later task may touch those.
+
+The commit changes `.scripts/` in a cloned bank, so the hook runs the test suite first, which takes some minutes; tell the owner before it starts. If it stops the commit, show the owner the failing tests and record them with `log-improvement`; never bypass the hook with `--no-verify`.
 Why: the test gate is a control, and a new bank should learn early whether its scripts work.
 
 ## 8. Offer a private GitHub repository

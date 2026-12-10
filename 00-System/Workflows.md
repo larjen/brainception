@@ -3,8 +3,8 @@ id: system-workflows
 type: system
 origin: agent
 method: generated
-created: '2026-12-09'
-updated: '2026-12-09'
+created: '2026-12-10'
+updated: '2026-12-10'
 ---
 # Workflows
 
@@ -157,7 +157,7 @@ See [[Source folders]]: active sources, their reading editions and materials are
 
 ## PDF source text
 
-Prepare PDFs according to [[PDF source text]]: local Docling raw package, visual check of all pages, version-preserving publishing and updating of active quotation references on verbatim rediscovery. PDF reading editions are not written from a plain pypdf extraction. The validator verifies the raw layers, pages, corrections and version-bound quotations of PDF reading editions with a page check. Historical logs are kept; own and endorsed notes are not rewritten. These rules give no permission for external fetching.
+Prepare PDFs according to [[PDF source text]]: local Docling raw package, visual check of all pages, version-preserving publishing and updating of active quotation references on verbatim rediscovery. The PDF's own text layer is the raw package on two routes only: a short browser printout with a clean text layer, and, marked as such, any PDF in a bank without the full PDF package after the owner's no to adding it; there an agent also transcribes pages without a text layer, and each such page names the agent. PDF sources need an extra package, and the owner chooses it: the skill [manage-packages](../.claude/skills/manage-packages/SKILL.md) shows the packages with their for and against, and adds and removes them on the owner's yes. The validator verifies the raw layers, pages, corrections and version-bound quotations of PDF reading editions with a page check. Historical logs are kept; own and endorsed notes are not rewritten. These rules give no permission for external fetching.
 
 ## History out of the notes
 

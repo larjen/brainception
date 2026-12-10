@@ -36,7 +36,7 @@ The old remark is kept in the manifest's entry. The command refuses, and writes 
      python3 .scripts/local_env.py --run docling -- .scripts/reregister_reading.py --page-check <reading-edition.md> \
          [--observations <spec.json>] --date <YYYY-MM-DD> --actor-file <actor.json> [--apply]
 
-The comparison needs pypdfium2 (the docling role in local_env.py).
+The comparison needs pypdfium2 (the pdf or docling role in local_env.py).
 """
 import argparse, hashlib, json, re, sys
 import vcs
@@ -229,7 +229,7 @@ def reregister_page_check(root, reads, date_text, actor, apply=False, observatio
     try:
         reasons, version, texts = current_reasons(root, base, pdf, reviews, facts)
     except ImportError as error:
-        raise ValueError('the page comparison needs pypdfium2; run with local_env.py --run docling') from error
+        raise ValueError('the page comparison needs pypdfium2; run with local_env.py --run pdf (or --run docling)') from error
     corrected = read_observations(observations, reviews)
     changes, errors, new = [], [], json.loads(json.dumps(reviews))
     for p in sorted(reviews, key=int):

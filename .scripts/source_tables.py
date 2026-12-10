@@ -5,6 +5,7 @@ JSON: {"tables": [{"title": "Table B.1", "columns": ["Group", "Count"],
                   "rows": [["A", "63"]], "notes": ["Source: ..."]}]}
 All cells are strings. An empty string is an empty printed cell; numbers and signs are never normalised.
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import argparse
 import json
 from pathlib import Path

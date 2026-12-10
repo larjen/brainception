@@ -216,7 +216,7 @@ class ApplyTests(unittest.TestCase):
 
 class CommandTests(unittest.TestCase):
     def run_script(self, *args):
-        return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], capture_output=True, text=True)
+        return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], capture_output=True, text=True, encoding='utf-8')
 
     def test_writes_review_file_and_pages_and_nothing_on_error(self):
         with tempfile.TemporaryDirectory() as tmp:

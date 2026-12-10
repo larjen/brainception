@@ -314,7 +314,7 @@ class SystemText(unittest.TestCase):
 
         def show(run):
             p, tree, args = run
-            r = subprocess.run([sys.executable, str(p), *args, '--help'], cwd=ROOT, capture_output=True, text=True, timeout=120,
+            r = subprocess.run([sys.executable, str(p), *args, '--help'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=120,
                                stdin=subprocess.DEVNULL)
             first = (ast.get_docstring(tree) or p.name).splitlines()[0]
             if r.returncode or not ('usage:' in r.stdout or first in r.stdout):
@@ -340,7 +340,7 @@ class SystemText(unittest.TestCase):
             tree = ast.parse(p.read_text(encoding='utf-8'))
             if not self.commands(tree):
                 continue
-            r = subprocess.run([sys.executable, '-c', code, str(p)], cwd=ROOT / '.scripts', capture_output=True, text=True, timeout=120)
+            r = subprocess.run([sys.executable, '-c', code, str(p)], cwd=ROOT / '.scripts', capture_output=True, text=True, encoding='utf-8', timeout=120)
             self.assertEqual(r.returncode, 0, p.name + r.stderr[-300:])
             dest, options = json.loads(r.stdout)
             blocks = []  # (command, the name its options have, its code)
@@ -426,7 +426,7 @@ class SystemText(unittest.TestCase):
 
     def in_locale(self, lang, code):
         """What the code prints in a bank of that language. Why: the other tests run with the Danish names only."""
-        r = subprocess.run([sys.executable, '-c', code], cwd=ROOT / '.scripts', capture_output=True, text=True,
+        r = subprocess.run([sys.executable, '-c', code], cwd=ROOT / '.scripts', capture_output=True, text=True, encoding='utf-8',
                            env=dict(os.environ, BANK_TEST_LOCALE=lang))
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
@@ -455,7 +455,7 @@ class SystemText(unittest.TestCase):
         for lang in ('da', 'en'):
             line = '**' + bank_schema.locale(ROOT, lang)['phrases']['own_statement']
             code = 'import sys, classify_notes as c; print(repr(c.content_text(sys.argv[1] + chr(10) + "Content.")))'
-            r = subprocess.run([sys.executable, '-c', code, line], cwd=ROOT / '.scripts', capture_output=True, text=True,
+            r = subprocess.run([sys.executable, '-c', code, line], cwd=ROOT / '.scripts', capture_output=True, text=True, encoding='utf-8',
                                env=dict(os.environ, BANK_TEST_LOCALE=lang))
             self.assertEqual((r.returncode, r.stdout.strip()), (0, "'Content.'"), lang + r.stderr[-300:])
 

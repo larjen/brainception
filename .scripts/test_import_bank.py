@@ -135,7 +135,7 @@ class ImportBank(unittest.TestCase):
 
     def run_script(self, script, *args):
         return subprocess.run([sys.executable, str(self.root / '.scripts' / script), '--root', str(self.root), *args],
-                              cwd=self.root, capture_output=True, text=True, env=testbank.without_test_locale())
+                              cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
 
     def install(self, language='en'):
         r = self.run_script('setup_bank.py', '--owner', 'Owner', '--language', language)
@@ -262,7 +262,7 @@ class ImportBank(unittest.TestCase):
     def test_uncommitted_changes_in_a_file_to_write_stop_the_import(self):
         self.install()
         git = lambda *a: subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.org', '-c', 'core.hooksPath=', *a],
-                                        cwd=self.root, capture_output=True, text=True)
+                                        cwd=self.root, capture_output=True, text=True, encoding='utf-8')
         git('add', PLAIN)
         self.assertEqual(git('commit', '-q', '--no-verify', '-m', 'x').returncode, 0)
         self.own_line(PLAIN)

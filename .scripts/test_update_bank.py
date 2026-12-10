@@ -117,7 +117,7 @@ class UpdateBank(unittest.TestCase):
 
     def run_script(self, script, *args):
         return subprocess.run([sys.executable, str(self.root / '.scripts' / script), '--root', str(self.root), *args],
-                              cwd=self.root, capture_output=True, text=True, env=testbank.without_test_locale())
+                              cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
 
     def install(self, language='en'):
         r = self.run_script('setup_bank.py', '--owner', 'Owner', '--language', language)
@@ -378,7 +378,7 @@ class UpdateBank(unittest.TestCase):
         import versions
         self.install()
         installed = self.record()['version']
-        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True)
+        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(git('add', '-A').returncode, 0)
         dest = Path(self.tmp.name) / 'out'
         r = self.run_script('export_bank.py', '--dest', str(dest), '--working-tree')
@@ -435,7 +435,7 @@ class UpdateBank(unittest.TestCase):
 
     def test_uncommitted_changes_stop_the_update(self):
         self.install()
-        git = lambda *a: subprocess.run(['git', '-C', str(self.root), *a], capture_output=True, text=True)
+        git = lambda *a: subprocess.run(['git', '-C', str(self.root), *a], capture_output=True, text=True, encoding='utf-8')
         if git('rev-parse', '--show-toplevel').returncode:
             self.skipTest('Git is not installed')
         git('add', '-A')

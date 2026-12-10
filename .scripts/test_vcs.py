@@ -62,6 +62,47 @@ class Repository(unittest.TestCase):
             vcs.installed = original
 
 
+class FirstCommit(unittest.TestCase):
+    """--stage-setup: a bank cloned from the brain's repository gets every file setup touched into its first commit."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        git(self.root, 'init', '-q')
+        # the brain as it is cloned: system files that Git already tracks
+        for name in ('AGENTS.md', '.scripts/a.py', '90-Templates/Template – claim.md', '90-Templates/Template – source.md'):
+            write(self.root, name, 'brain\n')
+        git(self.root, 'add', '-A'); git(self.root, 'commit', '-q', '-m', 'the brain')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def set_up(self):
+        write(self.root, vcs.SETTINGS, '{}\n')                      # new
+        write(self.root, '13-People/The owner.md', 'x\n')           # new, in a new folder
+        write(self.root, 'AGENTS.md', 'rendered\n')                 # changed
+        for f in sorted((self.root / '90-Templates').iterdir()):     # the template set moved to the bank's own name
+            write(self.root, '90-Skabeloner/' + f.name, f.read_text(encoding='utf-8')); f.unlink()
+
+    def test_new_changed_and_moved_files_are_all_staged(self):
+        self.assertIn('not set up', vcs.stage_setup(self.root)['error'])
+        self.set_up()
+        r = vcs.stage_setup(self.root)
+        self.assertEqual((r['new'], r['changed'], r['deleted'], r['left_unstaged']), (4, 1, 2, []))
+        git(self.root, 'commit', '-q', '-m', 'set up')
+        self.assertEqual(vcs.output(self.root, 'status', '--porcelain'), '')
+
+    def test_it_refuses_after_the_first_commit_and_outside_a_repository(self):
+        self.set_up()
+        vcs.stage_setup(self.root); git(self.root, 'commit', '-q', '-m', 'set up')
+        write(self.root, 'AGENTS.md', 'another agent is working here\n')
+        r = vcs.stage_setup(self.root)
+        self.assertIn('first commit is already made', r['error'])
+        self.assertEqual(vcs.output(self.root, 'diff', '--cached', '--name-only'), '')  # nothing was staged
+        with tempfile.TemporaryDirectory() as other:
+            self.assertIn('not a Git repository', vcs.stage_setup(Path(other))['error'])
+
+
 class ScopedSearchWithoutGit(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

@@ -66,6 +66,7 @@ with only a new revision, is a find (`version_finds`): exit code 1, and the copy
   python3 .scripts/export_bank.py --manifest <export folder>                 # the folder's checksum, to compare with the log
   python3 .scripts/export_bank.py --trial-name <export folder>               # an invented owner for the trial setup
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import argparse
 import datetime
 import fnmatch
@@ -109,7 +110,7 @@ def tracked(root):
         # from, so a bank without Git cannot be exported until the owner puts it under Git.
         raise ExportError('the export needs Git: it copies only the files Git tracks and records the commit it was made from; '
                           'put the bank under Git first (git init, then a first commit)')
-    r = subprocess.run(['git', 'ls-files', '-z'], cwd=root, capture_output=True, text=True)
+    r = subprocess.run(['git', 'ls-files', '-z'], cwd=root, capture_output=True, text=True, encoding='utf-8')
     if r.returncode:
         raise ExportError('not a Git repository: ' + r.stderr.strip())
     return [p for p in r.stdout.split('\0') if p]
@@ -117,7 +118,7 @@ def tracked(root):
 
 def uncommitted(root, files):
     """The selected files that differ from the last commit, staged or not."""
-    r = subprocess.run(['git', 'status', '--porcelain', '-z', '--', *files], cwd=root, capture_output=True, text=True)
+    r = subprocess.run(['git', 'status', '--porcelain', '-z', '--', *files], cwd=root, capture_output=True, text=True, encoding='utf-8')
     if r.returncode:
         raise ExportError('git status failed: ' + r.stderr.strip())
     return sorted({x[3:] for x in r.stdout.split('\0') if x})
@@ -242,7 +243,7 @@ def traces(root):
                 words |= {a[2:].strip().strip('\'"') for a in (m.group(1).splitlines() if m else [])}
                 # Each part of the owner's name on its own, when it is long enough not to be an ordinary short word.
                 words |= {part for part in re.split(r'[\s,]+', p.stem) if len(part) >= 4}
-    git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True, text=True).stdout.strip()
+    git = lambda *a: subprocess.run(['git', *a], cwd=root, capture_output=True, text=True, encoding='utf-8').stdout.strip()
     # The remote as the settings have it and as Git has it: a remote added later with git is not in the settings.
     for remote in {bank_schema.settings(root).get('remote'), git('remote', 'get-url', 'origin')}:
         if remote:
@@ -398,11 +399,15 @@ def guide(dest, spec, version, based_on=None, build=None):
              '- Git is optional. With Git the bank keeps its history: a deleted file can be fetched back, checks cover only '
              'what changed, and the bank can be kept in a private GitHub repository if the owner wants. Without Git the bank '
              'works all the same; nightly maintenance and export need Git, and the bank can be put under Git later.',
-             '- Python 3.9 or later with the package PyYAML: `python3 -m pip install --user -r .scripts/requirements.txt` '
-             '(where `python3` does not exist, as on many Windows machines, use `python` or `py`).',
-             '- Only for PDF sources: Python 3.12 or newer (the agent also finds one installed by uv), from which the agent '
-             'builds local environments and fetches models, about 2 GB in a hidden folder, on the owner\'s yes. Without them '
-             'the bank works for everything else, and PDF support can be added at any time.',
+             '- Python 3.9 or later, and nothing else: no packages are installed. The one library the scripts use, PyYAML, '
+             'comes with the brain as source in `.scripts/yaml/` (MIT). Where `python3` does not exist, as on many Windows '
+             'machines, use `python` or `py`.',
+             '- Only for PDF sources, and only if the owner asks for it: one of two extra packages in a hidden folder. '
+             'The light one, about 80 MB, reads a PDF\'s own text layer and builds with the same Python. The full one, '
+             'about 2.2 GB, adds Docling and OCR for long, complex and scanned PDFs and needs Python 3.12 or newer '
+             '(the agent also finds one installed by uv). The agent shows the for and against of each and fetches nothing '
+             'without the owner\'s yes. Without them the bank works for everything else, and a package can be added or '
+             'removed at any time.',
              '- A Markdown reader such as Obsidian is useful for reading and overview. It is not required.', '',
              '## First start', '',
              '1. Put the folder where the bank is to live, and give it the name the bank is to have, for example '
@@ -658,7 +663,7 @@ def export(root, dest, date=None, working_tree=True, notes=None, zip_file=None, 
     (dest / 'README.md').write_text(guide(dest, spec, meta['version'], base, meta.get('build')), encoding='utf-8')
     finds = scan(dest, traces(root), [spec.get('repository')])
     name_finds = scan_names(dest, content_names(root), set(spec.get('common_names', [])))
-    r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', 'HEAD'], cwd=root, capture_output=True, text=True)
+    r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', 'HEAD'], cwd=root, capture_output=True, text=True, encoding='utf-8')
     head = r.stdout.strip() if r.returncode == 0 else 'no commit'  # a new bank before its first commit
     name = versions.ident(meta['version'], meta.get('build'))
     compared, version_finds = compare_previous(dest, previous) if previous else (None, [])

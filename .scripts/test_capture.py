@@ -273,7 +273,7 @@ class Environment(unittest.TestCase):
 
     def test_report_shape(self):
         r = local_env.check('validate')
-        self.assertEqual(set(r['package_list']), {'PyYAML', 'pypdf', 'cryptography'})
+        self.assertEqual(set(r['package_list']), {'pypdf', 'cryptography'})
         self.assertEqual(r['ok'], not r['problems'])
 
     def test_newer_python_warns(self):
@@ -449,11 +449,54 @@ class LocalFolder(unittest.TestCase):
             self.assertEqual(sorted(made['created']), sorted([bank_schema.own_term('environments.json'), 'pdf-config-tesseract.json', 'pdf-config.json']))
             self.assertEqual(local_env.init(root)['created'], [])
             name, venv = local_env.env_for('validate', root)
-            self.assertEqual((name, venv), ('docling', root / local_env.LOCAL / 'venv-docling'))
+            self.assertEqual((name, venv), ('pdf', root / local_env.LOCAL / 'venv-pdf'))  # in both PDF packages
             py = local_env.interpreter(venv)
             self.assertEqual(py.parts[-2:], ('Scripts', 'python.exe') if os.name == 'nt' else ('bin', 'python'))
             cfg = json.loads((root / local_env.LOCAL / 'pdf-config.json').read_text(encoding='utf-8'))
             self.assertTrue(Path(cfg['docling_models']).is_absolute())
+
+    def test_older_settings_file_is_read_without_the_retired_subtitle_role(self):
+        """Subtitles need no environment any more: a settings file from before that is read without the role and its requirement file."""
+        role = bank_schema.own_term('transcript')
+        self.assertNotIn(role, local_env.ROLES)
+        self.assertNotIn(role, local_env.DEFAULT['roles'])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            local_env.init(root)
+            f = root / local_env.LOCAL / bank_schema.own_term('environments.json')
+            old = json.loads(f.read_text(encoding='utf-8'))
+            old['environments']['pdf']['requirement_files'] = ['requirements-pdf.txt', 'requirements-yt.txt']
+            old['roles'][role] = 'pdf'
+            f.write_text(json.dumps(old), encoding='utf-8')
+            s = local_env.settings(root)
+            self.assertNotIn(role, s['roles'])
+            self.assertEqual(s['environments']['pdf']['requirement_files'], ['requirements-pdf.txt'])
+            self.assertEqual(sorted(r['role'] for r in local_env.status(root)), sorted(local_env.ROLES))
+            for spec in s['environments'].values():
+                for name in spec['requirement_files']:
+                    self.assertTrue((Path(local_env.__file__).parent / name).is_file(), name)
+
+
+    def test_validation_runs_without_its_environment_and_says_so(self):
+        """A bank without PDF support: --run validate uses this Python and writes why, every time; other roles still stop."""
+        from unittest import mock
+        gone = Path('/nowhere/venv-docling')
+        ran = mock.Mock(return_value=mock.Mock(returncode=0))
+        err = io.StringIO()
+        with mock.patch.object(local_env, 'env_for', return_value=('docling', gone)), mock.patch.object(local_env.subprocess, 'run', ran), \
+             mock.patch.object(local_env.sys, 'argv', ['local_env.py', '--run', 'validate', '--', 'x.py', '--changed']), \
+             mock.patch.object(local_env.sys, 'stderr', err), self.assertRaises(SystemExit) as c:
+            local_env.main()
+        self.assertEqual(c.exception.code, 0)
+        self.assertEqual(ran.call_args[0][0], [sys.executable, 'x.py', '--changed'])
+        self.assertIn('no PDF package is installed', err.getvalue())
+        self.assertIn('reports an error instead of passing', err.getvalue())
+        self.assertIn('--add pdf-light', err.getvalue())
+        for role in ('pdf', 'docling', 'ocr'):
+            with mock.patch.object(local_env, 'env_for', return_value=('pdf', gone)), \
+                 mock.patch.object(local_env.sys, 'argv', ['local_env.py', '--run', role, '--', 'x.py']), self.assertRaises(SystemExit) as c:
+                local_env.main()
+            self.assertIn('does not exist', str(c.exception.code))
 
 
 if __name__ == '__main__':

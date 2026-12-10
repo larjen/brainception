@@ -583,9 +583,9 @@ class StatementTests(unittest.TestCase):
         # --help shows the specification's format instead of reading a file called --help.
         import subprocess, sys
         for flag in ('--help', '-h'):
-            r = subprocess.run([sys.executable, str(R / '.scripts/statements.py'), flag], capture_output=True, text=True)
+            r = subprocess.run([sys.executable, str(R / '.scripts/statements.py'), flag], capture_output=True, text=True, encoding='utf-8')
             self.assertEqual(r.returncode, 0, r.stderr); self.assertIn('spec.json', r.stdout); self.assertIn('--correct', r.stdout)
-        r = subprocess.run([sys.executable, str(R / '.scripts/statements.py')], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, str(R / '.scripts/statements.py')], capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(r.returncode, 1); self.assertIn('spec.json', r.stdout)
 
     def test_two_items_for_same_note_do_not_overwrite(self):

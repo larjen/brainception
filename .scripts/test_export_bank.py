@@ -24,7 +24,7 @@ class ExportBank(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.dest = Path(cls.tmp.name) / 'blank'
         r = subprocess.run([sys.executable, str(ROOT / '.scripts/export_bank.py'), '--root', str(ROOT), '--dest', str(cls.dest), '--working-tree'],
-                           capture_output=True, text=True, env=testbank.without_test_locale())
+                           capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
         cls.result = r
 
     @classmethod
@@ -122,7 +122,7 @@ class ExportBank(unittest.TestCase):
         # The synonyms show what a bank is about, and the scan for names cannot find that.
         self.assertFalse((self.dest / '00-System/search-synonyms.json').exists())
         r = subprocess.run([sys.executable, '-c', 'import json, search; print(json.dumps(search.SYNONYMS))'], cwd=self.dest / '.scripts',
-                           capture_output=True, text=True, env=testbank.without_test_locale())
+                           capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
         self.assertEqual((r.returncode, r.stdout.strip()), (0, '{}'), r.stderr)
         own = ROOT / '00-System/search-synonyms.json'
         words = list(json.loads(own.read_text(encoding='utf-8'))) if own.exists() else []
@@ -210,7 +210,7 @@ class ExportBank(unittest.TestCase):
     def test_uncommitted_changes_are_found(self):
         # The export refuses selected files that differ from the last commit, so a copy can be traced to one commit.
         with tempfile.TemporaryDirectory() as t:
-            git = lambda *a: subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.org', *a], cwd=t, capture_output=True, text=True)
+            git = lambda *a: subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.org', *a], cwd=t, capture_output=True, text=True, encoding='utf-8')
             git('init', '-q')
             for name in ('a.md', 'b.md', 'c d.md'):
                 (Path(t) / name).write_text('x\n', encoding='utf-8')

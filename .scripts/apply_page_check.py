@@ -60,7 +60,7 @@ A specification file is JSON. `common` holds fields for every page in the file; 
 
 Without --partial every page of the package must have a specification. --partial tries only the pages in the given
 files, for example when several agents review a share of the pages each; it writes no page-check file. With --pdf
-<original.pdf> a full run also runs publication's page comparison (needs pypdfium2: the docling role in local_env.py)
+<original.pdf> a full run also runs publication's page comparison (needs pypdfium2: the pdf or docling role in local_env.py)
 and lists what publication would refuse.
 
 Standard library and PyYAML, apart from --pdf.
@@ -223,6 +223,12 @@ def page_review(bundle, base, spec, page, source_sha256):
         if not isinstance(spec.get(field), str):
             raise SpecError(f'Page {page}: {field} is missing')
         review[field] = spec[field]
+    if base.get('transcription') is not None:
+        # A page without a usable text layer in a package made without Docling: the text is the agent's transcription
+        # from the page image, and the page says who made it, with which model and when.
+        if review['seen_as'] != term('image'):
+            raise SpecError(f'Page {page}: the page has no usable text layer and is transcribed from the page image; set seen_as to ' + term('image'))
+        review['transcription'] = dict(base['transcription'], **{field: review[field] for field in ('agent', 'model', 'model_id', 'date')})
     review['observations'] = _text_list(spec.get('observations'), page, 'observations')
     if not review['observations']:
         raise SpecError(f'Page {page}: describe what was actually reviewed in observations')

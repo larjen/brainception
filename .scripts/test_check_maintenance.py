@@ -245,7 +245,7 @@ class NewStatements(unittest.TestCase):
         code = 'import check_maintenance as c; print("|".join(c.PROTECTED))'
         for lang in ('da', 'en'):
             folders = {bank_schema.locale(Path(__file__).resolve().parents[1], lang)['folders'][k] + '/' for k in ('own_words', 'templates')}
-            r = subprocess.run([sys.executable, '-c', code], cwd=Path(__file__).parent, capture_output=True, text=True,
+            r = subprocess.run([sys.executable, '-c', code], cwd=Path(__file__).parent, capture_output=True, text=True, encoding='utf-8',
                                env=dict(os.environ, BANK_TEST_LOCALE=lang))
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertLessEqual({*folders, '00-System/', '.scripts/', '.claude/'}, set(r.stdout.strip().split('|')), lang)

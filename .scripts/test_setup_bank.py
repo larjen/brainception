@@ -20,7 +20,7 @@ DA = json.loads((ROOT / '00-System/schema/da.json').read_text(encoding='utf-8'))
 def blank_bank(dest):
     """A blank brain as the export makes it from this bank (export_bank.py, run with the bank's real locale)."""
     r = subprocess.run([sys.executable, str(ROOT / '.scripts/export_bank.py'), '--root', str(ROOT), '--dest', str(dest), '--working-tree'],
-                       capture_output=True, text=True, env=testbank.without_test_locale())
+                       capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
     # A name find stops the owner's export until it is judged; it must not stop a commit in the bank.
     assert r.returncode == 0 or (json.loads(r.stdout)['name_finds'] and not json.loads(r.stdout)['finds']), r.stdout + r.stderr
     return json.loads(r.stdout)
@@ -38,7 +38,7 @@ class SetupBank(unittest.TestCase):
     def run_script(self, *args, root=None):
         root = root or self.root
         return subprocess.run([sys.executable, str(root / '.scripts/setup_bank.py'), '--root', str(root), *args],
-                              cwd=root, capture_output=True, text=True, env=testbank.without_test_locale())
+                              cwd=root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
 
     def setup_ok(self, *args):
         r = self.run_script(*args)
@@ -47,13 +47,13 @@ class SetupBank(unittest.TestCase):
 
     def validate_errors(self):
         """Validation errors in the new bank; only the PDF check that needs the environment may be skipped."""
-        r = subprocess.run([sys.executable, str(self.root / '.scripts/validate.py')], cwd=self.root, capture_output=True, text=True,
+        r = subprocess.run([sys.executable, str(self.root / '.scripts/validate.py')], cwd=self.root, capture_output=True, text=True, encoding='utf-8',
                            env=testbank.without_test_locale())
         out = json.loads(r.stdout[r.stdout.index('{'):])
         return [e for e in out['errors'] if not e.startswith('Environment:')]
 
     def all_errors(self):
-        r = subprocess.run([sys.executable, str(self.root / '.scripts/validate.py')], cwd=self.root, capture_output=True, text=True,
+        r = subprocess.run([sys.executable, str(self.root / '.scripts/validate.py')], cwd=self.root, capture_output=True, text=True, encoding='utf-8',
                            env=testbank.without_test_locale())
         return json.loads(r.stdout[r.stdout.index('{'):])['errors']
 
@@ -93,14 +93,14 @@ class SetupBank(unittest.TestCase):
         self.assertIn('method: generated', (self.root / '02-Overviews/Source overview.md').read_text(encoding='utf-8'))
         self.assertIn('# Opinion overview', (self.root / '02-Overviews/Opinion overview.md').read_text(encoding='utf-8'))
         self.assertEqual(Path((self.root / '.agents/skills').readlink()).as_posix(), '../.claude/skills')
-        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True).stdout.strip()
+        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True, encoding='utf-8').stdout.strip()
         self.assertEqual(git('config', 'core.hooksPath'), '.githooks')
         self.assertEqual(git('remote'), '')
         self.assertEqual(git('log', '--oneline'), '')  # setup never commits
         # The setup log needs no domain in a bank that has none yet.
         r = subprocess.run([sys.executable, str(self.root / '.scripts/traces.py'), 'new', '--category', 'conversation', '--title', 'Set up the bank – Claude 2026-11-28',
                             '--date', '2026-11-28', '--agent', 'Claude', '--model', 'Claude', '--model-id', 'x', '--evidence', 'test'],
-                           cwd=self.root, capture_output=True, text=True, env=testbank.without_test_locale())
+                           cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('domains: []', (self.root / '34-Conversations/Set up the bank – Claude 2026-11-28.md').read_text(encoding='utf-8'))
         self.assertEqual(self.validate_errors(), [])
@@ -116,7 +116,7 @@ class SetupBank(unittest.TestCase):
                             "updated: '2026-11-29'\ndomains: []\nmaterials:\n- kind: %s\n  path: %s\n---\n# Talk %s\n"
                             % (kind, kind, (folder / 'Source-material/saved.json').relative_to(self.root).as_posix(), kind), encoding='utf-8')
             r = subprocess.run([sys.executable, str(self.root / '.scripts/navigation.py'), str(note), '--apply'], cwd=self.root,
-                               capture_output=True, text=True, env=testbank.without_test_locale())
+                               capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
             self.assertEqual(r.returncode, 0, r.stderr)
             # Only the navigation: the path is always in the front matter, so the whole note would pass without a link.
             self.assertIn('[%s-JSON](<Source-material/saved.json>)' % label, note.read_text(encoding='utf-8').split('## Navigation')[1])
@@ -140,7 +140,7 @@ class SetupBank(unittest.TestCase):
             self.assertIn('# ' + DA['texts']['setup_domains_title'], (self.root / '00-System' / (DA['files']['domains'] + '.md')).read_text(encoding='utf-8'))
             # The system text has the Danish names back at the places the export recorded.
             self.assertIn('`%s/`' % F['templates'], (self.root / 'AGENTS.md').read_text(encoding='utf-8'))
-        r = subprocess.run(['git', 'remote', 'get-url', 'origin'], cwd=self.root, capture_output=True, text=True)
+        r = subprocess.run(['git', 'remote', 'get-url', 'origin'], cwd=self.root, capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(r.stdout.strip(), 'https://example.invalid/bank.git')
         self.assertEqual(self.validate_errors(), [])
 
@@ -187,17 +187,22 @@ class SetupBank(unittest.TestCase):
         self.assertFalse((self.root / '00-System/bank.json').exists())
 
     def test_missing_module_stops_before_bank_json_and_setup_runs_again(self):
-        # Without PyYAML nothing is written, and the message says what to install; afterwards setup runs normally.
+        # PyYAML's source comes with the brain. In a copy without that folder nothing is written, and the message says the
+        # copy is incomplete; with the folder back, setup runs normally.
+        away = Path(self.tmp.name) / 'yaml-away'
+        (self.root / '.scripts/yaml').rename(away)
         stub = Path(self.tmp.name) / 'stub'
         stub.mkdir()
         (stub / 'yaml.py').write_text("raise ImportError(\"No module named 'yaml'\")\n", encoding='utf-8')
         env = dict(testbank.without_test_locale(), PYTHONPATH=str(stub))
         r = subprocess.run([sys.executable, str(self.root / '.scripts/setup_bank.py'), '--root', str(self.root), '--owner', 'Owner',
-                            '--language', 'en'], cwd=self.root, capture_output=True, text=True, env=env)
+                            '--language', 'en'], cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=env)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertIn('requirements.txt', r.stdout)
+        self.assertIn('.scripts/yaml', r.stdout)
+        self.assertNotIn('pip', r.stdout)
         self.assertFalse((self.root / '00-System/bank.json').exists())
         self.assertFalse((self.root / '10-Sources').exists())
+        away.rename(self.root / '.scripts/yaml')
         self.setup_ok('--owner', 'Owner', '--language', 'en')
 
     def test_failure_after_bank_json_lets_setup_run_again(self):
@@ -240,17 +245,17 @@ class SetupBank(unittest.TestCase):
         self.setup_ok('--owner', 'Owner', '--language', 'en', '--date', '2026-11-28')
         self.assertEqual(self.all_errors(), [])
         # Before the first commit there is no HEAD to compare with; the scoped check then checks the whole bank.
-        r = subprocess.run([sys.executable, str(self.root / '.scripts/validate.py'), '--changed'], cwd=self.root, capture_output=True, text=True,
+        r = subprocess.run([sys.executable, str(self.root / '.scripts/validate.py'), '--changed'], cwd=self.root, capture_output=True, text=True, encoding='utf-8',
                            env=testbank.without_test_locale())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         # The first domain is created with the tool on the owner's yes: registry, domains page, domain note and subdomain note.
         cmd = [sys.executable, str(self.root / '.scripts/add_domain.py'), '--root', str(self.root), '--key', 'learning', '--title', 'Learning',
                '--definition', 'How people learn.', '--subdomain', 'Note-taking|How notes are taken and kept.|notes, note-taking',
                '--yes', 'Yes, make it', '--date', '2026-11-28']
-        r = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, env=testbank.without_test_locale())
+        r = subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse((self.root / '20-Topics/Learning.md').exists())  # a dry run writes nothing
-        r = subprocess.run(cmd + ['--apply'], cwd=self.root, capture_output=True, text=True, env=testbank.without_test_locale())
+        r = subprocess.run(cmd + ['--apply'], cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(json.loads((self.root / '00-System/types.json').read_text(encoding='utf-8'))['domains'], ['learning'])
         page = (self.root / '00-System/Domains.md').read_text(encoding='utf-8')
@@ -259,14 +264,14 @@ class SetupBank(unittest.TestCase):
         sub = (self.root / '20-Topics/Note-taking.md').read_text(encoding='utf-8')
         self.assertIn("kind: subdomain\ndomains:\n- learning\nparent:\n- '[[Learning]]'\nkeywords:\n- notes\n- note-taking\n", sub)
         self.assertIn('»Yes, make it«', sub)
-        r = subprocess.run([sys.executable, str(self.root / '.scripts/navigation.py'), '--check'], cwd=self.root, capture_output=True, text=True,
+        r = subprocess.run([sys.executable, str(self.root / '.scripts/navigation.py'), '--check'], cwd=self.root, capture_output=True, text=True, encoding='utf-8',
                            env=testbank.without_test_locale())
         self.assertNotIn('README.md', r.stdout, r.stdout)
-        r = subprocess.run(cmd + ['--apply'], cwd=self.root, capture_output=True, text=True, env=testbank.without_test_locale())
+        r = subprocess.run(cmd + ['--apply'], cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
         self.assertEqual(r.returncode, 1)  # the domain exists now
         r = subprocess.run([sys.executable, str(self.root / '.scripts/add_domain.py'), '--root', str(self.root), '--key', 'learning',
                             '--subdomain', 'Memory|How memory works.|memory, recall', '--yes', 'Yes', '--date', '2026-11-29', '--apply'],
-                           cwd=self.root, capture_output=True, text=True, env=testbank.without_test_locale())
+                           cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn('- [[Memory]] – How memory works.', (self.root / '20-Topics/Learning.md').read_text(encoding='utf-8'))
         # A Markdown file the owner sent is an original, not a note: in the queue and in a source's material folder.
@@ -280,11 +285,11 @@ class SetupBank(unittest.TestCase):
         # another language keeps the English schema and says so, instead of writing a bank with half-translated names.
         owner = 'Zyx' + 'quorn'  # built here: the export scans for the owner's name, and this file is in the export
         self.setup_ok('--owner', owner, '--language', 'en')
-        git = lambda *a: subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.org', *a], cwd=self.root, capture_output=True, text=True)
+        git = lambda *a: subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.org', *a], cwd=self.root, capture_output=True, text=True, encoding='utf-8')
         git('add', '-A'); git('commit', '-q', '--no-verify', '-m', 'x')  # a scratch bank of the test's own
         second = Path(self.tmp.name) / 'second'
         r = subprocess.run([sys.executable, str(self.root / '.scripts/export_bank.py'), '--root', str(self.root), '--dest', str(second)],
-                           cwd=self.root, capture_output=True, text=True, env=testbank.without_test_locale())
+                           cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn('rendered', json.loads((second / '00-System/export.json').read_text(encoding='utf-8')))
         skill = (second / '.claude/skills/check-statement/SKILL.md').read_text(encoding='utf-8')
@@ -303,7 +308,7 @@ class SetupBank(unittest.TestCase):
         meta = json.loads(export.read_text(encoding='utf-8'))
         meta['repository'] = 'https://github.com/example/brain'
         export.write_text(json.dumps(meta, indent=1) + '\n', encoding='utf-8')
-        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True)
+        git = lambda *a: subprocess.run(['git', *a], cwd=self.root, capture_output=True, text=True, encoding='utf-8')
         git('init', '-q', '-b', 'main')
         git('remote', 'add', 'origin', 'git' + '@github.com:Example/brain.git')  # the ssh form, built so the export scan sees no address
         out = self.setup_ok('--owner', 'Owner', '--language', 'en')
@@ -319,7 +324,7 @@ class SetupBank(unittest.TestCase):
                "sys.path.insert(0, os.path.dirname(sys.argv[0]))\n" \
                "runpy.run_path(sys.argv[0], run_name='__main__')\n"
         r = subprocess.run([sys.executable, '-c', boom, str(self.root / '.scripts/setup_bank.py'), '--root', str(self.root),
-                            '--owner', 'Owner', '--language', 'en'], cwd=self.root, capture_output=True, text=True,
+                            '--owner', 'Owner', '--language', 'en'], cwd=self.root, capture_output=True, text=True, encoding='utf-8',
                            env=testbank.without_test_locale())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         out = json.loads(r.stdout)
@@ -342,7 +347,7 @@ class SetupBank(unittest.TestCase):
         empty = Path(self.tmp.name) / 'bin'; empty.mkdir()  # Python is started by its full path, so PATH may be empty
         env = dict(testbank.without_test_locale(), PATH=str(empty))
         run = lambda script, *args: subprocess.run([sys.executable, str(self.root / '.scripts' / script), *args],
-                                                   cwd=self.root, capture_output=True, text=True, env=env)
+                                                   cwd=self.root, capture_output=True, text=True, encoding='utf-8', env=env)
         r = run('setup_bank.py', '--root', str(self.root), '--owner', 'Owner', '--language', 'en', '--remote', 'https://example.invalid/b.git')
         self.assertEqual(r.returncode, 1)
         self.assertIn('Git is not installed', r.stdout)

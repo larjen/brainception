@@ -596,6 +596,58 @@ class IntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'must be seen as an image'):
             self.publish(bundle, reviews, apply=False)
 
+    # a bank without the full PDF package takes a PDF of any length from the text layer, marked.
+    def long_pdf(self):
+        from test_packages import _pdf, PAGE
+        _pdf(self.pdf, [PAGE % n if n != 3 else '' for n in range(1, 15)])
+        self.sh = digest(self.pdf.read_bytes())
+        self.source_data['materials'][0].update(sha256=self.sh, bytes=self.pdf.stat().st_size)
+        self.source.write_bytes(note_bytes(self.source_data, '# Source'))
+
+    def test_pdf_without_docling_publishes_marked_and_names_who_transcribed(self):
+        import apply_page_check
+        from prepare_sources import text_layer_package
+        from pdf_contract import WITHOUT_DOCLING, WITH_TRANSCRIPTION, TRANSCRIPTION
+        self.long_pdf()
+        with self.assertRaisesRegex(ValueError, 'without-docling'):
+            text_layer_package(self.pdf, self.base / 'refused')
+        out = self.base / 'without'
+        needs = text_layer_package(self.pdf, out, True)
+        self.assertIn(3, needs)
+        common = dict(reviewer='Test', date='2026-12-09', agent='Test', model='Model X', model_version='1', model_id='model-x')
+        pages = {str(n): dict(status=term('checked'), seen_as=term('image') if n in needs else term('text'),
+                              observations=[f'Page {n}: the four lines stand as in the text layer, with the page number {n}.'])
+                 for n in range(1, 15)}
+        pages['3'] = dict(status=term('checked'), seen_as=term('image'), observations=['Page 3 is a grey box; the words below it are written out.'],
+                          whole_page=dict(after='The words that stand on the scanned page.', reason='Transcribed from the page image.'))
+        spec = self.base / 'spec.json'
+        spec.write_bytes(json_bytes(dict(common=common, pages=pages)))
+        reviews, texts, _, errors = apply_page_check.apply_specs(out, out / 'reviews-template.json', [spec])
+        self.assertEqual(errors, [])
+        check = self.base / 'check-without.json'
+        check.write_bytes(json_bytes(reviews))
+        # The mark cannot be taken off before publication.
+        bare = copy.deepcopy(reviews); del bare['3']['transcription']
+        forged = self.base / 'check-forged.json'; forged.write_bytes(json_bytes(bare))
+        with self.assertRaisesRegex(ValueError, 'how the text was made'):
+            self.publish(out, forged, apply=False)
+        self.publish(out, check)
+        data, body = load_note(self.current())
+        name = data['extractor']['name']
+        self.assertTrue(name.startswith(term('PDF text layer') + WITHOUT_DOCLING + WITH_TRANSCRIPTION), name)
+        self.assertEqual(data['page_count'], 14)
+        self.assertIn('The words that stand on the scanned page.', body)
+        history = ' '.join(x for event in data['ai_history'] for x in event.get('scope', []))
+        self.assertIn('Model X', history)
+        control = inspect_reading(self.root, self.current())
+        saved = json.loads((control['manifest_path'].parent / term('page-check.json')).read_text(encoding='utf-8'))
+        self.assertEqual(saved['3']['transcription'], dict(method=TRANSCRIPTION, agent='Test', model='Model X', model_id='model-x', date='2026-12-09'))
+        # Nor can the reading edition hide afterwards how it was made.
+        data['extractor']['name'] = N.text('pdf_publish_extractor', tool=term('PDF text layer'))
+        self.current().write_bytes(note_bytes(data, body))
+        with self.assertRaises(ValueError):
+            inspect_reading(self.root, self.current())
+
     def test_text_layer_path_refuses_pdf_without_text_layer(self):
         from prepare_sources import text_layer_package
         with self.assertRaisesRegex(ValueError, 'no text layer'):
@@ -658,7 +710,7 @@ class EnglishBank(unittest.TestCase):
         # Run in its own process under the English locale, whatever the suite is pinned to; setup does not make these folders.
         with tempfile.TemporaryDirectory() as tmp:
             root, scripts = Path(tmp) / 'bank', Path(__file__).resolve().parent
-            run = lambda *a: subprocess.run([sys.executable, *a], cwd=scripts, capture_output=True, text=True,
+            run = lambda *a: subprocess.run([sys.executable, *a], cwd=scripts, capture_output=True, text=True, encoding='utf-8',
                                             env=dict(os.environ, BANK_TEST_LOCALE='en'))
             r = run('-c', ENGLISH, str(root), str(Path(tmp) / 'input'))
             self.assertEqual(r.returncode, 0, r.stderr)

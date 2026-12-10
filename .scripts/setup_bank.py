@@ -42,6 +42,7 @@ a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other accents are drop
 system and file system, also one that ignores case. The title is `title` in export.json or the export list, else `brain`.
 Why: the folder's name becomes the bank's title, and the owner should recognise the bank as theirs.
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import argparse
 import datetime
 import hashlib
@@ -209,8 +210,7 @@ def setup(root, owner_name, language, remote=None, date=None, generators=True):
         import yaml  # noqa: F401
         import render_locale
     except ImportError as e:
-        raise SetupError('a Python module is missing (%s); the bank needs PyYAML: with the owner\'s yes, run '
-                         'python3 -m pip install --user -r .scripts/requirements.txt, then run setup again' % e)
+        raise SetupError('a Python module is missing (%s): %s; then run setup again' % (e, explain_errors.YAML_MISSING))
     changed = []
     for rel, entry in meta.get('rendered', {}).items():
         if Path(rel).is_absolute() or '..' in Path(rel).parts or not (root / rel).resolve().is_relative_to(root):
@@ -346,7 +346,7 @@ def _write(root, owner_name, owner_id, own, remote, date, generators, export, me
             if not (root / '.scripts' / cmd[0]).is_file():
                 continue  # a module the export left out; its overview is not made
             r = subprocess.run([sys.executable, str(root / '.scripts' / cmd[0]), *cmd[1:]], cwd=root,
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, encoding='utf-8')
             if r.returncode:
                 raise SetupError(f'{cmd[0]} failed: ' + (r.stderr or r.stdout).strip()[-500:])
             ran.append(' '.join(cmd))

@@ -149,7 +149,7 @@ def main():
  ap.add_argument('--all',action='store_true',help='with --next for the combined queue: show every item, without the night limit per standard')
  ap.add_argument('--note',help="show one note's open gaps in every standard");ap.add_argument('--validation',help='saved validate.py output (citation_gaps, relation_gaps)')
  a=ap.parse_args();q,checks,tension_stat=queues()
- run=lambda s,*arg:json.loads(subprocess.run([sys.executable,str(R/'.scripts'/s),*arg],capture_output=True,text=True,check=True).stdout)
+ run=lambda s,*arg:json.loads(subprocess.run([sys.executable,str(R/'.scripts'/s),*arg],capture_output=True,text=True, encoding='utf-8',check=True).stdout)
  if a.next==term('ongoing') or a.note:
   source_item=not a.note or a.note.startswith(FOLDER_VALUE('sources') + '/')  # the source check queue holds only sources; skip it for other notes
   run_value={term('source-check'):run('source_check_queue.py','--limit','1000')['next'] if source_item else [],term('duplicates'):run('find_duplicates.py')['groups']}

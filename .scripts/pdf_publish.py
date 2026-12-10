@@ -15,7 +15,8 @@ from source_paths import find_source, reading_path, resolve_link, rebase_wikilin
 from text_check import digest
 from pdf_three_layers import apply_review
 from pdf_contract import (inside, load_note, read_json, safe_markdown, inspect_reading, FORMATS, seen_errors,
-    supplement_manifest, raw_from_text_layer, TEXT_LAYER_FORMAT, TEXT_LAYER_EXTRACTOR, SHORT_BROWSER_PRINTOUT)
+    supplement_manifest, raw_from_text_layer, TEXT_LAYER_FORMAT, TEXT_LAYER_EXTRACTOR, SHORT_BROWSER_PRINTOUT,
+    extractor_tool, marking_errors, transcribed_pages)
 
 def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
@@ -70,7 +71,7 @@ def comparison_errors(bundle, pdf, reviews, count, texts=None, text_layer_path=F
         from page_compare import compare, image_reason, lost, undecided
         report = compare(bundle, pdf, reviews)
     except ImportError as error:
-        raise ValueError('The page comparison needs pypdfium2; run with local_env.py --run docling') from error
+        raise ValueError('The page comparison needs pypdfium2; run with local_env.py --run pdf (or --run docling for a Docling package)') from error
     errors = []
     for p in range(1, count + 1):
         entry, review = report['pages'][str(p)], reviews[str(p)]
@@ -160,11 +161,14 @@ def publish(root, source, bundle, reviews_path, actor, date, apply=False, source
     native = read_json(bundle / 'raw-pdf.json')
     if native.get('source_sha256') != bm['source_sha256'] or [x['page'] for x in native['pages']] != list(range(1, count + 1)):
         raise ValueError('The native text of the whole PDF version must be kept')
+    extraction = read_json(bundle / 'extraction.json')
     if text_layer_path:
-        # only short browser printouts, and the raw text must be the text layer itself.
-        if count > SHORT_BROWSER_PRINTOUT:
-            raise ValueError(f'The text layer route is only for short browser printouts (at most {SHORT_BROWSER_PRINTOUT} pages); use Docling')
-        if read_json(bundle / 'extraction.json').get('tool') != term('pdf-text-layer'):
+        # only short browser printouts, and the raw text must be the text layer itself.: a package made
+        # without Docling may be of any length, and it is marked as such in the reading edition.
+        if count > SHORT_BROWSER_PRINTOUT and extraction.get('without_docling') is not True:
+            raise ValueError(f'The text layer route is only for short browser printouts (at most {SHORT_BROWSER_PRINTOUT} pages); use Docling, '
+                             'or, when the owner has said no to the package pdf-full, make the package with --text-layer --without-docling')
+        if extraction.get('tool') != term('pdf-text-layer'):
             raise ValueError('The text layer package must be made by prepare_sources.py --text-layer')
         wrong = raw_from_text_layer(native, {p: inside(bundle, f'docling-pages/{p:03d}-reading.txt').read_text(encoding='utf-8')
                                              for p in range(1, count + 1)})
@@ -203,6 +207,11 @@ def publish(root, source, bundle, reviews_path, actor, date, apply=False, source
             if field not in metadata:
                 metadata.append(field)
     supplements = supplement_manifest(texts, reviews, root)
+    unmarked = marking_errors(extraction, reviews)
+    if unmarked:
+        raise ValueError('The page review does not say how the text was made:\n' + '\n'.join(unmarked))
+    tool_name = extractor_tool(extraction, reviews) if text_layer_path else 'Docling'
+    transcribed = transcribed_pages(reviews)
     found = comparison_errors(bundle, pdf, reviews, count, texts, text_layer_path)
     if found:
         raise ValueError('The page comparison has unsettled findings:\n' + '\n'.join(found))
@@ -325,8 +334,7 @@ def publish(root, source, bundle, reviews_path, actor, date, apply=False, source
     rd.update(format=term('source-extract-v3'), updated=date, material_path=material['path'],
         material_sha256=bm['source_sha256'], page_count=count, coverage=term('partial') if partial else term('full'),
         poor_pages=partial, ocr_pages=list(range(1, count + 1)),
-        extractor=dict(name=NAMES.text('pdf_publish_extractor', tool=TEXT_LAYER_EXTRACTOR if text_layer_path else 'Docling'),
-                       version=read_json(bundle / 'extraction.json')['version']),
+        extractor=dict(name=NAMES.text('pdf_publish_extractor', tool=tool_name), version=extraction['version']),
         review_manifest=(base / term('page-check.json')).relative_to(root).as_posix(),
         text_manifest=mf.relative_to(root).as_posix())
     if sd.get('confidential') is True:  # the reading edition carries its source's mark and reasons
@@ -334,6 +342,9 @@ def publish(root, source, bundle, reviews_path, actor, date, apply=False, source
     rd['ai_history'] = rd.get('ai_history', []) + [actor_event(actor, rd['id'], date,
         [NAMES.text('pdf_publish_published_scope', count=count, partial=partial),
          NAMES.text('pdf_publish_preserved_scope')]
+        + ([NAMES.text('pdf_publish_without_docling_scope')] if extraction.get('without_docling') is True else [])
+        + ([NAMES.text('pdf_publish_transcribed_scope', pages=', '.join(map(str, transcribed)),
+                       agent=reviews[str(transcribed[0])]['agent'], model=reviews[str(transcribed[0])]['model'])] if transcribed else [])
         + ([NAMES.text('pdf_publish_basis_changed_scope', old=replaced_material, new=material['path'])] if replaced_material else []))]
     from pdf_contract import render_clean, SUPPLEMENT_LABEL
     title = re.search(r'^# .+$', oldbody, re.M)
@@ -371,7 +382,7 @@ def publish(root, source, bundle, reviews_path, actor, date, apply=False, source
         sm = dict(kind=term('full-source-text'), path=reading.relative_to(root).as_posix())
         sd['materials'].append(sm)
     sm.update(sha256=manifest['reading_sha256'], bytes=len(files[reading]), provenance=dict(
-        derived_from=material['path'], tool=NAMES.text('pdf_publish_tool', tool=TEXT_LAYER_EXTRACTOR if text_layer_path else 'Docling'), date=date,
+        derived_from=material['path'], tool=NAMES.text('pdf_publish_tool', tool=tool_name), date=date,
         manifest=mf.relative_to(root).as_posix(), coverage=rd['coverage']))
     sd['ai_history'] = sd.get('ai_history', []) + [actor_event(actor, sd['id'], date,
         [NAMES.text('pdf_publish_source_scope')])]

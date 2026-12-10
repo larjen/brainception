@@ -3,8 +3,8 @@ id: system-agent-instructions
 type: system
 origin: agent
 method: generated
-created: '2026-12-09'
-updated: '2026-12-09'
+created: '2026-12-10'
+updated: '2026-12-10'
 ---
 # Agent instructions
 
@@ -33,11 +33,14 @@ Read [[Purpose]], the ontology and the voice at the start; read domains and work
 13. System material that can be exported (skills, templates, rules, guides and scripts; the list is `.scripts/export_list.json`, used by the skill `export-bank`) is written with the role "the owner" instead of a name, also in dated decisions. Notes, logs, plans and verbatim quotes are not changed. New skills are made as small blocks with one task each and are created only at the owner's request.
    Why: exported material must work for a new owner without editing, and small blocks can be combined and improved one at a time.
 
-14. New and changed skills and scripts must work for every agent the owner uses and must not be specific to one operating system. Do not use an operating system's own tools, commands or paths when a function becomes part of the bank. Shared functions are used as a shared block, not as copies.
-   Why: the bank must not bind its owner to one AI provider or one machine.
+14. New and changed skills and scripts must work in every AI agent that can run commands, not only the ones the owner uses, and must not be specific to one operating system. Do not use an operating system's own tools, commands or paths when a function becomes part of the bank. Shared functions are used as a shared block, not as copies. The core runs on Python 3.9 or later with the standard library alone: a new or changed script adds no package from outside. Code the core cannot do without is carried in the bank as source with its licence, as PyYAML is in `.scripts/yaml/`. Packages fetched from the internet belong only to a part the bank works without (today: PDF sources), live in `.local/`, are fetched only when the owner asks for them or says yes to an offer, and can be removed again. An offer shows the for and against of each package, and what the bank does without it; the skill `manage-packages` holds them. When a package is missing and the owner says no, the work is done the way that needs no package if there is one, and the result is marked so it can be traced who made it and how.
+   Why: the bank must not bind its owner to one AI provider or one machine, and every package to install is a place where a new bank breaks before it has started.
 
 15. Read and write only what is needed. A task reads the files it needs and writes only those it changes. Checks are limited to what the change can affect: the whole bank is not traversed, hashed or copied to check a bounded change, and the bank is never copied for a trial. Program trials use small invented bank folders, and a pre-trial against the bank runs read-only (scripts that change files are run without `--apply`). A check may never write in the bank. A skill or script that reads or writes more than the task requires is recorded with [log-improvement](../.claude/skills/log-improvement/SKILL.md).
    Why: a bank grows large; broad reads waste time and tokens, and a check that writes can damage what it was meant to protect.
 
 16. A proposal of the agent's own is not a decision. When a question to the owner is open and its answer decides a rule in a script, a skill or a rule note, that part is not built before the owner has answered: build the rest, say what waits, and ask again at the end. An answer to another part of the question is not an answer to this one.
    Why: a rule built on the agent's guess must be found and taken out again in every place it reached, and until then it reads as the owner's decision.
+
+17. Errors are shown, never hidden. A script that cannot run says so at once, with the cause, what to do and Python's own traceback, and ends with an error code. A check that could not be carried out is reported as not carried out, never as passed. A warning is not suppressed; its cause is removed. A fallback is allowed only when it says, every time, what was left out. When a step fails, tell the owner in plain words what failed and why, and do not work around it with a replacement script, another tool or a package installed for the purpose.
+   Why: an error that is hidden comes back later as wrong content nobody can trace, and a new owner on another machine has only the message to go by.

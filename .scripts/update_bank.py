@@ -80,6 +80,7 @@ EXPECTED_EXTRA = {'README.md', 'LICENSE', 'CONTRIBUTION.md'}  # the last: a send
 # The system layer, as paths. `[^/]` keeps a pattern to one folder level.
 SYSTEM = [re.compile(p) for p in (
     r'\.scripts/[^/]+\.py', r'\.scripts/requirements[^/]*\.txt', r'\.scripts/export_list\.json',
+    r'\.scripts/yaml/[^/]+',  # PyYAML's source, which comes with the brain so nothing is installed
     r'\.claude/skills/[^/]+/SKILL\.md', r'\.claude/skills/[^/]+/references/[^/]+',
     r'\.githooks/pre-commit', r'AGENTS\.md', r'CLAUDE\.md', r'\.gitignore', r'\.gitattributes',
     r'00-System/types\.json', r'00-System/schema/[^/]+\.json', r'00-System/[^/]+\.md')]

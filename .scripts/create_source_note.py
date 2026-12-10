@@ -26,9 +26,9 @@ material's provenance.
   python3 .scripts/create_source_note.py --labels <file>     # show only the labels
   python3 .scripts/create_source_note.py --mentions <source note> --name "A" [--name "B"] --actor-file a.json --date D [--apply]
                                                        # add mentioned actors that have a note to an existing source
-  python3 .scripts/local_env.py --run docling -- .scripts/create_source_note.py --front-page <pdf> --out <png> [--page N | --pages A-B]
+  python3 .scripts/local_env.py --run pdf -- .scripts/create_source_note.py --front-page <pdf> --out <png> [--page N | --pages A-B]
                                                        # first page as an image; a PDF entry requires "front_page_seen": true.
-                                                       # Run it in the docling environment: it needs pypdfium2, which the
+                                                       # Run it with the role pdf: it needs pypdfium2, which the
                                                        # system's Python and the pdf environment do not have.
                                                        # --pages 1-6 renders each page to <png name>-p<N>.png: a book's title page and
                                                        # colophon are often images, and a book as PDF requires "colophon_seen": true
@@ -49,6 +49,7 @@ material's provenance.
                                                        # save a new file for an existing source as material and remove the queue entry;
                                                        # a file with a sensitivity label needs the owner's decision as --confidential
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import yaml
 import argparse, datetime, hashlib, json, re, shutil, sys
 from pathlib import Path
@@ -647,12 +648,12 @@ def page_range(text_value, total):
 def cover(pdf, result_out, page_part=1, pages=None):
     """Render a PDF page as PNG, so publisher and title can be read from the page image before the source note is written; logos and
     text in images are not in the text layer. With `pages` ('A-B') each page is rendered to <name>-p<N><suffix>, so a
-    book's title page and colophon can be seen. Requires pypdfium2 (the docling environment)."""
+    book's title page and colophon can be seen. Requires pypdfium2 (the role pdf)."""
     try:
         import pypdfium2 as pdfium
     except ModuleNotFoundError:
-        raise SystemExit('--front-page needs pypdfium2, which is in the docling environment only. Run it as: '
-                         'python3 .scripts/local_env.py --run docling -- .scripts/create_source_note.py --front-page <pdf> --out <png>')
+        raise SystemExit('--front-page needs pypdfium2, which the PDF packages have. Run it as: '
+                         'python3 .scripts/local_env.py --run pdf -- .scripts/create_source_note.py --front-page <pdf> --out <png>')
     doc = pdfium.PdfDocument(str(pdf))
     result_out = Path(result_out)
     result_out.parent.mkdir(parents=True, exist_ok=True)
@@ -670,7 +671,7 @@ def cover(pdf, result_out, page_part=1, pages=None):
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == '--front-page':
         ap = argparse.ArgumentParser(description='Render the first page as an image before the source note. Needs the docling '
-                                     'environment: python3 .scripts/local_env.py --run docling -- .scripts/create_source_note.py --front-page …')
+                                     'environment: python3 .scripts/local_env.py --run pdf -- .scripts/create_source_note.py --front-page …')
         ap.add_argument('--front-page', required=True, help="the PDF file (e.g. the queue entry's file)"); ap.add_argument('--out', required=True)
         ap.add_argument('--page', type=int, default=1)
         ap.add_argument('--pages', help="a range A-B, e.g. 1-6 for a book's title page and colophon; one image per page")

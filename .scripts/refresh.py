@@ -10,6 +10,7 @@ navigation.py --changed --apply (type line and navigation on the notes the chang
 Use it before the final validate.py of a task instead of the four commands; `validate.py` then has no warning that a
 page is not up to date. Each program still runs on its own. Only Python; the programs it runs need PyYAML.
 """
+import explain_errors  # an error is explained in plain words above the traceback
 import json, subprocess, sys
 from pathlib import Path
 
@@ -22,7 +23,7 @@ def run(root=ROOT, check=False):
     """Run the generators from the bank's own scripts folder; returns ([{program, returncode, output}], ok)."""
     rows, ok = [], True
     for cmd in (CHECK if check else WRITE):
-        r = subprocess.run([sys.executable, str(Path(root) / '.scripts' / cmd[0]), *cmd[1:]], cwd=root, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, str(Path(root) / '.scripts' / cmd[0]), *cmd[1:]], cwd=root, capture_output=True, text=True, encoding='utf-8')
         out = (r.stdout if r.returncode in (0, 1) and r.stdout.strip() else r.stderr or r.stdout).strip()
         try:
             out = json.loads(out)

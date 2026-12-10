@@ -1,1 +1,1 @@
-PyYAML>=6.0,<7
+# The core needs no packages from outside: Python 3.9 or later is enough. PyYAML's source comes with the brain in .scripts/yaml/.

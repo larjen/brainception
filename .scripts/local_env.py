@@ -6,23 +6,36 @@ Obsidian does not show. Everything is relative to the bank's root, so Claude, Co
 the same place on macOS, Windows and Linux. A worktree uses the main folder's .local/.
 
   python3 .scripts/local_env.py --init                       # create .local/ and default settings; fetches nothing
+  python3 .scripts/local_env.py --packages                   # the extra packages: installed or not, and their size on disk
+  python3 .scripts/local_env.py --add pdf-light              # requires the owner's permission; fetches from the internet
+  python3 .scripts/local_env.py --add pdf-full               # also adds pdf-light; requires the owner's permission
+  python3 .scripts/local_env.py --remove pdf-full            # requires the owner's permission; deletes the environment and models
   python3 .scripts/local_env.py --find-python docling        # find a Python 3.12 or newer, also one installed by uv
   python3 .scripts/local_env.py --build docling --python <interpreter>   # requires the owner's permission
   python3 .scripts/local_env.py --build pdf
   python3 .scripts/local_env.py --fetch-models               # Docling's layout and table models; requires the owner's permission
   python3 .scripts/local_env.py --status                     # check all roles in their environment
   python3 .scripts/local_env.py --run docling -- .scripts/validate.py
+  python3 .scripts/local_env.py --run validate -- .scripts/validate.py   # without the environment: runs with this Python and says so
   python3 .scripts/local_env.py --where docling               # path to the environment's interpreter
   python3 .scripts/local_env.py --role validate             # check the current environment
 
---build fetches packages from the requirement files with pip, and --fetch-models fetches Docling's models; both may only
-be used within the owner's permission.
-All other options change and fetch nothing. The exit code is 0 on success, otherwise 1.
+The bank itself needs no package. An extra package (PACKAGES) is one or more environments, and for pdf-full also models,
+that a part of the bank needs which the bank works without. pdf-light reads a PDF's text layer and runs the page check,
+publication, validation and shrinking; pdf-full adds Docling and OCR for long, complex and scanned PDFs. --add builds a
+package and the ones it needs, --remove deletes it again, and --packages shows what is there. The skill manage-packages
+says what each package is for and against.
+
+--add, --build and --fetch-models fetch from the internet, and --remove deletes environments and models; all four may only
+be used within the owner's permission. All other options change and fetch nothing. The exit code is 0 on success, otherwise 1.
 
 Python versions are minimums. The PDF roles need Python 3.12 or newer and were tested with 3.12 (TESTED); a newer
 version is allowed and only gives a warning. A version is never locked, because the pinned packages say themselves
 when they do not fit (pip finds no matching version), and the hash check of the PDF raw bundles catches any change
 in the extraction. Locking the version would only stop a new bank on a machine where the packages work.
+
+Fetching YouTube subtitles needs no environment: fetch_transcript.py uses only the standard library. A settings file
+from before that may still name a role and a requirement file for it; both are left out when the file is read (RETIRED).
 """
 import bank_schema
 from bank_schema import own_term as term  # the machine's names in the bank's own language, also under the tests
@@ -35,11 +48,11 @@ SCRIPTS = Path(__file__).resolve().parent
 # role: (requirement file, minimum Python, maximum Python (exclusive) or None, description, packages to check or None)
 ROLES = {
     'validate': ('requirements.txt', (3, 9), None, 'validate.py and read-only checks of PDF reading editions',
-                 ['PyYAML', 'pypdf', 'cryptography']),
-    'pdf': ('requirements-pdf.txt', (3, 9), None, 'shrink_pdf.py, prepare_sources.py --check and validate.py', None),
+                 ['pypdf', 'cryptography']),
+    'pdf': ('requirements-pdf.txt', (3, 9), None, 'the text layer route with page check and publication, shrink_pdf.py, '
+            'prepare_sources.py --check and validate.py', None),
     'docling': ('requirements-docling.txt', (3, 12), None, 'PDF raw bundle with Docling, page check and publication', None),
     'ocr': ('requirements-ocr.txt', (3, 12), None, 'ocr_image.py and shrink_image_text.py', None),
-    term('transcript'): ('requirements-yt.txt', (3, 9), None, 'fetch_transcript.py', None),
 }
 # The Python the pinned packages of a role were tested with. A newer version gives a warning, not a problem.
 TESTED = {'docling': (3, 12), 'ocr': (3, 12)}
@@ -145,8 +158,8 @@ def check(role, pdf_config=None):
                 interpreter=sys.executable, requirements_file='.scripts/' + reqfile, package_list=packages, problems=problems,
                 warnings=warnings,
                 guidance=None if not problems else
-                "Build the bank's local environment, only with the owner's permission: python3 .scripts/local_env.py --build "
-                + ('pdf' if role in ('pdf', term('transcript')) else 'docling') + ', then run with --run.')
+                "Add the package, only with the owner's permission: python3 .scripts/local_env.py --add "
+                + package_of(DEFAULT['roles'][role]) + ', then run with --run.')
 
 
 ROOT = SCRIPTS.parent
@@ -154,12 +167,23 @@ LOCAL = term('.local')
 DEFAULT = {
     'format': 'bank-environment-v1',
     'environments': {
-        'pdf': {'path': 'venv-pdf', 'requirement_files': ['requirements-pdf.txt', 'requirements-yt.txt'], 'python': None},
+        'pdf': {'path': 'venv-pdf', 'requirement_files': ['requirements-pdf.txt'], 'python': None},
         # 'python' is the minimum version, not a lock (see the module text).
         'docling': {'path': 'venv-docling', 'requirement_files': ['requirements-docling.txt'], 'python': '3.12'},
     },
-    'roles': {'validate': 'docling', 'docling': 'docling', 'ocr': 'docling', 'pdf': 'pdf', term('transcript'): 'pdf'},
+    'roles': {'validate': 'pdf', 'docling': 'docling', 'ocr': 'docling', 'pdf': 'pdf'},
     'pdf_config': 'pdf-config.json',
+}
+# Validation reads PDFs with pypdf, which both environments have in the same version. It runs in the one its role names
+# when that is built, otherwise in the other, so a bank with either package validates its PDFs.
+ALSO = {'validate': ['pdf', 'docling']}
+# The extra packages. `needs` are packages that must be there first; `models` says whether the package has models in
+# .local/. The sizes are what the package took on disk when measured on macOS in December 2026.
+PACKAGES = {
+    'pdf-light': dict(environments=['pdf'], models=False, needs=[], measured_mb=80,
+                      purpose="PDF sources from the PDF's own text layer, with page check, bound citations, validation and shrinking"),
+    'pdf-full': dict(environments=['docling'], models=True, needs=['pdf-light'], measured_mb=2200,
+                     purpose='Docling and OCR on this machine for long, complex and scanned PDFs'),
 }
 
 
@@ -170,7 +194,7 @@ def local_dir(root=ROOT):
         return own
     try:
         common = subprocess.run(['git', '-C', str(root), 'rev-parse', '--path-format=absolute', '--git-common-dir'],
-                                capture_output=True, text=True, check=True).stdout.strip()
+                                capture_output=True, text=True, encoding='utf-8', check=True).stdout.strip()
         main = Path(common).parent / LOCAL
         if main.is_dir():
             return main
@@ -179,9 +203,21 @@ def local_dir(root=ROOT):
     return own
 
 
+# Requirement files that no longer exist: fetching subtitles needs no packages any more.
+RETIRED = {'requirements-yt.txt'}
+
+
 def settings(root=ROOT):
+    """The bank's settings file, or the default. A file from before a role or a requirement file was retired is read
+    without them, so an older bank neither checks a role that is gone nor asks pip for a file that is gone."""
     f = local_dir(root) / term('environments.json')
-    return json.loads(f.read_text(encoding='utf-8')) if f.is_file() else DEFAULT
+    if not f.is_file():
+        return DEFAULT
+    s = json.loads(f.read_text(encoding='utf-8'))
+    s['roles'] = {role: name for role, name in s['roles'].items() if role in ROLES}
+    for spec in s['environments'].values():
+        spec['requirement_files'] = [r for r in spec['requirement_files'] if r not in RETIRED]
+    return s
 
 
 def interpreter(venv):
@@ -190,9 +226,95 @@ def interpreter(venv):
 
 
 def env_for(role, root=ROOT):
+    """(environment, its folder) for a role: the environment the settings name, or for a role in ALSO the first that is built."""
     s = settings(root)
-    name = s['roles'][role]
+    names = [s['roles'][role]] + [n for n in ALSO.get(role, []) if n != s['roles'][role]]
+    for name in names:
+        if interpreter(local_dir(root) / s['environments'][name]['path']).exists():
+            break
+    else:
+        name = names[0]
     return name, local_dir(root) / s['environments'][name]['path']
+
+
+def package_of(environment):
+    return next(name for name, spec in PACKAGES.items() if environment in spec['environments'])
+
+
+def folder_mb(folder):
+    """Megabytes of the files in a folder; links are not followed."""
+    total = 0
+    for base, _, files in os.walk(folder):
+        for name in files:
+            f = os.path.join(base, name)
+            if not os.path.islink(f):
+                total += os.path.getsize(f)
+    return round(total / 1e6)
+
+
+def model_folders(root=ROOT):
+    return [local_dir(root) / term('models/docling'), local_dir(root) / term('models/tessdata')]
+
+
+def packages(root=ROOT):
+    """Each extra package: whether it is installed, what is there of it, and its size on disk. Fetches and changes nothing."""
+    s, rows = settings(root), []
+    for name, spec in PACKAGES.items():
+        folders = [local_dir(root) / s['environments'][e]['path'] for e in spec['environments']]
+        built = [interpreter(f).exists() for f in folders]
+        models = [f for f in model_folders(root) if f.is_dir() and any(f.iterdir())] if spec['models'] else []
+        have_models = (local_dir(root) / term('models/docling')) in models
+        row = dict(package=name, purpose=spec['purpose'], installed=all(built) and (have_models or not spec['models']),
+                   partly=(any(built) or bool(models)) and not (all(built) and (have_models or not spec['models'])),
+                   needs=spec['needs'], models=have_models if spec['models'] else None, on_disk_mb=sum(folder_mb(f) for f in folders + models if f.exists()),
+                   measured_mb=spec['measured_mb'],
+                   roles=sorted(r for r, e in s['roles'].items() if e in spec['environments']),
+                   add='python3 .scripts/local_env.py --add ' + name, remove='python3 .scripts/local_env.py --remove ' + name)
+        if row['partly']:
+            row['missing'] = ([e for e, b in zip(spec['environments'], built) if not b]
+                              + (['models'] if spec['models'] and not have_models else []))
+        rows.append(row)
+    return rows
+
+
+def add(name, python=None, root=ROOT):
+    """Build a package and the packages it needs. Fetches from the internet: requires the owner's permission."""
+    init(root)
+    s, steps = settings(root), []
+    for package in PACKAGES[name]['needs'] + [name]:
+        # An environment that is already there is built again: pip fetches only what is missing or has a new requirement.
+        for environment in PACKAGES[package]['environments']:
+            low = version_tuple(s['environments'][environment].get('python') or '3.9')
+            steps.append(dict(package=package, step='build', result=build(environment, python if low > (3, 9) else None, root)))
+        if PACKAGES[package]['models'] and not next(r for r in packages(root) if r['package'] == package)['models']:
+            steps.append(dict(package=package, step='fetch models', result=fetch_models(root)))
+    rows = status(root)
+    return dict(added=name, steps=steps, packages=packages(root), status=rows, ok=all(r['ok'] is not False for r in rows))
+
+
+def remove(name, root=ROOT):
+    """Delete a package's environments and models. Requires the owner's permission. Work files, settings and the PDF
+    configuration stay, so the package can be added again. A package another installed package needs is not removed."""
+    state = {r['package']: r for r in packages(root)}
+    holders = [p for p, spec in PACKAGES.items() if name in spec['needs'] and (state[p]['installed'] or state[p]['partly'])]
+    if holders:
+        raise SystemExit('%s is needed by %s; remove %s first: python3 .scripts/local_env.py --remove %s'
+                         % (name, ', '.join(holders), holders[0], holders[0]))
+    s, base, deleted = settings(root), local_dir(root).resolve(), []
+    folders = [local_dir(root) / s['environments'][e]['path'] for e in PACKAGES[name]['environments']]
+    for folder in folders + (model_folders(root) if PACKAGES[name]['models'] else []):
+        if not folder.is_dir():
+            continue
+        if base not in folder.resolve().parents:
+            raise SystemExit('%s is not inside %s; nothing was deleted there' % (folder, base))
+        size = folder_mb(folder)
+        if folder in folders:
+            shutil.rmtree(folder)
+        else:  # the model folder itself stays, as --init makes it
+            for entry in folder.iterdir():
+                shutil.rmtree(entry) if entry.is_dir() and not entry.is_symlink() else entry.unlink()
+        deleted.append(dict(folder=str(folder), mb=size))
+    return dict(removed=name, deleted=deleted, freed_mb=sum(d['mb'] for d in deleted), packages=packages(root))
 
 
 def pdf_config_path(root=ROOT):
@@ -233,7 +355,7 @@ def probe(cmd):
     """Version and real path of an interpreter, or None. Runs only `-c` with the standard library."""
     try:
         out = subprocess.run(list(cmd) + ['-c', 'import platform,sys;print(platform.python_version());print(sys.executable)'],
-                             capture_output=True, text=True, timeout=30)
+                             capture_output=True, text=True, encoding='utf-8', timeout=30)
     except (OSError, subprocess.SubprocessError):
         return None
     lines = out.stdout.split()
@@ -268,7 +390,7 @@ def find_python(name='docling', root=ROOT):
     if uv:
         for want in ('%d.%d' % tested, '>=%d.%d' % low):
             # --system: never a virtual environment in the current folder
-            r = subprocess.run([uv, 'python', 'find', '--system', want], capture_output=True, text=True)
+            r = subprocess.run([uv, 'python', 'find', '--system', want], capture_output=True, text=True, encoding='utf-8')
             if r.returncode == 0 and r.stdout.strip():
                 cmds.append([r.stdout.strip()])
     found = {}
@@ -300,7 +422,7 @@ def build(name, python=None, root=ROOT):
         if not python:
             raise SystemExit('%s requires Python %d.%d or newer, and none was found: run --find-python %s' % ((name,) + low + (name,)))
     version = subprocess.run([python, '-c', 'import platform;print(platform.python_version())'],
-                             capture_output=True, text=True, check=True).stdout.strip()
+                             capture_output=True, text=True, encoding='utf-8', check=True).stdout.strip()
     if version_tuple(version) < low:
         raise SystemExit('%s requires Python %d.%d or newer; %s is %s. Give another with --python' % ((name,) + low + (python, version)))
     venv = local_dir(root) / spec['path']
@@ -342,19 +464,28 @@ def status(root=ROOT):
         _, venv = env_for(role, root)
         py = interpreter(venv)
         if not py.exists():
-            rows.append(dict(role=role, environment=name, ok=False, problems=['The environment does not exist: run --build ' + name]))
+            # Not installed is not an error: the package is the owner's choice. ok is None, so it is neither passed nor failed.
+            package = package_of(name)
+            rows.append(dict(role=role, environment=name, package=package, installed=False, ok=None, problems=[],
+                             note='The package %s is not installed; with the owner\'s yes: python3 .scripts/local_env.py --add %s'
+                                  % (package, package)))
             continue
         cmd = [str(py), str(SCRIPTS / 'local_env.py'), '--role', role]
         if role in ('docling', 'ocr'):
             cmd += ['--pdf-config', str(pdf_config_path(root))]
-        out = subprocess.run(cmd, capture_output=True, text=True)
+        out = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8')
         try:
             r = json.loads(out.stdout)
         except ValueError:
             r = dict(ok=False, problems=[out.stderr.strip()[-500:]])
-        rows.append(dict(role=role, environment=name, ok=r['ok'], python=r.get('python'), problems=r['problems'],
-                         warnings=r.get('warnings', [])))
+        rows.append(dict(role=role, environment=name, package=package_of(name), installed=True, ok=r['ok'],
+                         python=r.get('python'), problems=r['problems'], warnings=r.get('warnings', [])))
     return rows
+
+
+WITHOUT_PDF = ('local_env.py: no PDF package is installed, so the script runs with this Python (%s), which has no PDF packages. '
+               'Everything that is not a PDF is checked as usual; a check that has to read a PDF file reports an error instead of '
+               'passing. For the PDF checks, ask the owner before: python3 .scripts/local_env.py --add pdf-light\n')
 
 
 def main():
@@ -371,7 +502,10 @@ def main():
     ap.add_argument('--python', help='interpreter the environment is built from (e.g. a Python 3.12); without it --find-python chooses')
     ap.add_argument('--find-python', choices=sorted(DEFAULT['environments']), help='find an interpreter for the environment; fetches nothing')
     ap.add_argument('--fetch-models', action='store_true', help="fetch Docling's models; requires the owner's permission")
-    ap.add_argument('--status', action='store_true')
+    ap.add_argument('--status', action='store_true', help='check every role whose package is installed')
+    ap.add_argument('--packages', action='store_true', help='the extra packages, installed or not, with their size on disk')
+    ap.add_argument('--add', choices=sorted(PACKAGES), help="build a package and the ones it needs; requires the owner's permission")
+    ap.add_argument('--remove', choices=sorted(PACKAGES), help="delete a package's environments and models; requires the owner's permission")
     ap.add_argument('--where', choices=sorted(ROLES))
     ap.add_argument('--run', choices=sorted(ROLES), help="run a script with the role's interpreter; arguments after --")
     a = ap.parse_args(argv)
@@ -385,23 +519,38 @@ def main():
         print(json.dumps(build(a.build, a.python), ensure_ascii=False, indent=2)); return
     if a.fetch_models:
         print(json.dumps(fetch_models(), ensure_ascii=False, indent=2)); return
+    if a.packages:
+        print(json.dumps(packages(), ensure_ascii=False, indent=2)); return
+    if a.add:
+        r = add(a.add, a.python)
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        raise SystemExit(0 if r['ok'] else 1)
+    if a.remove:
+        print(json.dumps(remove(a.remove), ensure_ascii=False, indent=2)); return
     if a.status:
         rows = status()
         print(json.dumps(rows, ensure_ascii=False, indent=2))
-        raise SystemExit(0 if all(r['ok'] for r in rows) else 1)
+        raise SystemExit(0 if all(r['ok'] is not False for r in rows) else 1)
     if a.where or a.run:
         role = a.where or a.run
         name, venv = env_for(role)
         py = interpreter(venv)
-        if not py.exists():
-            raise SystemExit('The environment %s does not exist in %s; run python3 .scripts/local_env.py --build %s' % (name, venv, name))
+        if not py.exists() and a.run == 'validate':
+            # A bank without PDF support has no environment for validation. The checks still run, with this Python, and the
+            # line below says so every time, so a check that was left out is never taken for a check that passed.
+            sys.stderr.write(WITHOUT_PDF % sys.executable)
+            py = Path(sys.executable)
+        elif not py.exists():
+            raise SystemExit('The role %s needs the package %s, which is not installed (the environment %s does not exist in %s). '
+                             'With the owner\'s yes: python3 .scripts/local_env.py --add %s'
+                             % (role, package_of(name), name, venv, package_of(name)))
         if a.where:
             print(py); return
         if not rest:
             ap.error('--run requires a script after --')
         raise SystemExit(subprocess.run([str(py)] + rest).returncode)
     if not a.role and not a.all:
-        ap.error('give --init, --find-python, --build, --fetch-models, --status, --where, --run, --role or --all')
+        ap.error('give --init, --packages, --add, --remove, --find-python, --build, --fetch-models, --status, --where, --run, --role or --all')
     rows = [check(r, a.pdf_config) for r in (sorted(ROLES) if a.all else [a.role])]
     print(json.dumps(rows if a.all else rows[0], ensure_ascii=False, indent=2))
     if not a.all:

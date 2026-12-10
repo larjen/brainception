@@ -1,7 +1,11 @@
-# For shrink_pdf.py and prepare_sources.py. All have ready wheels for macOS, Windows and Linux.
+# The package pdf-light (local_env.py --add pdf-light): the PDF text layer route with page check and publication,
+# validate.py, prepare_sources.py --check and shrink_pdf.py. All have ready wheels for macOS, Windows and Linux.
+# pypdf and pypdfium2 are pinned to the same versions as in requirements-docling.txt: they read the text layer, and
+# the raw text of a page must be the same bytes in both environments.
+pypdf==6.21.4
+pypdfium2==5.14.0
+# Not pinned, so the package also builds on Python 3.9 and 3.10, which the newest versions have left.
 pikepdf>=9,<11
-Pillow>=10,<13
-pypdf>=5,<7
+Pillow>=10,<14
 # pypdf needs cryptography for AES-encrypted PDFs; without it validate.py stops in the middle of the check.
 cryptography>=3.1
-PyYAML>=6,<7
