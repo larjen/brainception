@@ -52,6 +52,12 @@ def explanation(kind, error, tb, script=None):
         else:
             lines.append('What to do: check with `python3 .scripts/local_env.py --status` which environment the script belongs in. '
                          'Fetch or install nothing without the owner\'s yes.')
+    elif 'CERTIFICATE_VERIFY_FAILED' in str(error):
+        lines.append('Cause: this Python could not check the certificate of the site it fetched from, so nothing was fetched: %s.' % python_line())
+        lines.append('This is a fault in the setup of the machine, not in the notes and not something the owner did wrong.')
+        lines.append('What to do: tell the owner. A Python installed from python.org on macOS comes without root certificates until the owner '
+                     'runs "Install Certificates.command" in its folder under Applications; on a work network that inspects traffic, the '
+                     'network\'s own certificate must be known to Python. Both are the owner\'s own step. Never turn the certificate check off.')
     else:
         text = str(error).strip()
         lines.append('Cause: %s%s' % (kind.__qualname__, ': ' + text if text else ''))

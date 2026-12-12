@@ -63,3 +63,23 @@ def without_test_locale():
     import os
     import bank_schema
     return {k: v for k, v in os.environ.items() if k != bank_schema.TEST_LOCALE_ENV}
+
+
+def publishes():
+    """True when the bank the tests run in publishes the brain: its export list names a public repository. The copy a
+    new owner gets names none."""
+    return bool(json.loads((ROOT / '.scripts/export_list.json').read_text(encoding='utf-8')).get('repository'))
+
+
+def export_finds(result):
+    """The finds in a trial export of this bank that must stop a commit. In a bank that publishes the brain it
+    is every find, so the owner's name never gets into the system layer. In any other bank it is only what is a trace
+    whoever the owner is, an e-mail address: the copy is scanned again without the owner's words.
+    Why: a new owner can be called what an example or an ordinary word in the system text is called, such as Kim or
+    Anna, and the name of the bank's folder or the Git author can be one too; the bank's first commit must not fail on
+    that. The export itself scans for the owner's words as before, so a copy with the name in it is still never handed
+    over."""
+    if publishes():
+        return result['finds']
+    import export_bank
+    return export_bank.scan(result['dest'], [])

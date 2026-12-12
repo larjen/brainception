@@ -3,8 +3,8 @@ id: system-workflows
 type: system
 origin: agent
 method: generated
-created: '2026-12-10'
-updated: '2026-12-10'
+created: '2026-12-12'
+updated: '2026-12-12'
 ---
 # Workflows
 
@@ -80,7 +80,7 @@ Interview: one relevant question at a time, verbatim answer kept apart from inte
 
 Run `python3 .scripts/validate.py --changed` after a task: it checks only the notes that the changes in the working copy can affect, and their neighbours, and switches to a full check by itself when the type registry, the curation registers in `00-System/curation/`, the deletion registry or a program has changed. One register is read more closely: when `skrumpede-bilag.json` is the only such file changed, and only entries were added or changed, the check covers those entries' files and the notes that name them, and the result's `scope_reason` says so. Without a flag the whole bank is checked; that is run before push and after larger curations (Agent instructions point 9). `navigation.py --changed --apply` likewise regenerates only the affected notes' navigation, and `python3 .scripts/refresh.py` runs it together with the three overview programs in one command.
 
-Fetch the Git state before changes, reread notes, validate and commit. If a commit changes a script in `.scripts/`, run the whole test suite with `python3 .scripts/run_tests.py` first, and do not commit with a red test. The hook `.githooks/pre-commit` enforces this mechanically: it runs the test suite when a commit touches `.scripts/`, and stops the commit on a red test. It is activated in a new checkout with `git config core.hooksPath .githooks`, and `--no-verify` is not used. A bank without Git has no hook and no commits: there the test suite is run after every change to a script, and a red test is fixed before the task ends. If a task that is split into several parts or orders continues, read the newest logs about the task and `git log` for its commits before taking a new sample or batch, so completed work is not restarted. On a rejected push, fetch and reconcile the changes; no force-push or automatic conflict resolution in own words/opinions.
+Fetch the Git state before changes, reread notes, validate and commit. If a commit changes a script in `.scripts/`, run the whole test suite with `python3 .scripts/run_tests.py` first, and do not commit with a red test. The hook `.githooks/pre-commit` enforces this mechanically: it runs the test suite when a commit touches `.scripts/`, and stops the commit on a red test. The one exception is a new bank's first commit after setup: when every staged script is exactly as setup wrote it, the hook runs a short check instead and says that the suite was not run. It is activated in a new checkout with `git config core.hooksPath .githooks`, and `--no-verify` is not used. A bank without Git has no hook and no commits: there the test suite is run after every change to a script, and a red test is fixed before the task ends. If a task that is split into several parts or orders continues, read the newest logs about the task and `git log` for its commits before taking a new sample or batch, so completed work is not restarted. On a rejected push, fetch and reconcile the changes; no force-push or automatic conflict resolution in own words/opinions.
 Why: rereading the logs and commits first prevents completed work from being restarted.
 
 When another agent or a subagent has changed a script for you, read the diff of every such script (`git diff -- <script>`) before you commit it; the diff statistics and a green test suite are not enough. The test `test_duplicate_definitions.py` refuses a script that defines the same top-level function or class twice.

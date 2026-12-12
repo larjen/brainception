@@ -52,6 +52,66 @@ def check_commit_with_paths():
         assert run('status', '--porcelain', '--untracked-files=no').stdout == ''
 
 
+def check_first_commit_after_setup():
+    """the bank's first commit after setup, with the scripts as setup wrote them, gets the short check and says
+    that the suite was not run; a script changed by hand, or any later commit, gets the whole suite."""
+    import hashlib, json
+    sys.path.insert(0, str(ROOT / '.scripts'))
+    import run_tests
+    with tempfile.TemporaryDirectory() as d:
+        repo = Path(d, 'repo')
+        (repo / '.scripts').mkdir(parents=True)
+        (repo / '00-System').mkdir()
+        (repo / '.scripts/x.py').write_text('a = 1\n', encoding='utf-8')
+        (repo / '.scripts/bank_schema.py').write_text('print("{}")\n', encoding='utf-8')
+        env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+
+        def run(*args):
+            r = subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *args], cwd=repo, capture_output=True, text=True, encoding='utf-8', env=env)
+            assert r.returncode == 0, (args, r.stdout + r.stderr)
+            return r
+
+        def installed():
+            sums = {p.relative_to(repo).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in (repo / '.scripts').glob('*.py')}
+            (repo / '00-System/export.json').write_text(json.dumps({'installed': sums}), encoding='utf-8')
+
+        run('init', '-q')
+        run('add', '-A')
+        run('commit', '-q', '-m', 'the brain as cloned')
+        # Setup renders a script, records the checksums and writes the settings.
+        (repo / '.scripts/x.py').write_text('a = 1  # rendered\n', encoding='utf-8')
+        installed()
+        run('add', '-A')
+        assert run_tests.setup_scripts(repo) is None, 'without the settings file it is not the first commit after setup'
+        (repo / '00-System/bank.json').write_text('{}', encoding='utf-8')
+        run('add', '-A')
+        scripts = run_tests.setup_scripts(repo)
+        assert scripts is not None and sorted(scripts) == ['.scripts/x.py'], scripts
+        assert run_tests.short_check(scripts, repo) == []
+        assert 'does not compile' in run_tests.short_check({'.scripts/x.py': b'a = (\n'}, repo)[0]
+        # A script changed after setup: the whole suite.
+        (repo / '.scripts/x.py').write_text('a = 2\n', encoding='utf-8')
+        run('add', '-A')
+        assert run_tests.setup_scripts(repo) is None, 'a script changed by hand must run the suite'
+        # A new script setup did not write, and a deleted one: the whole suite.
+        (repo / '.scripts/x.py').write_text('a = 1  # rendered\n', encoding='utf-8')
+        (repo / '.scripts/new.py').write_text('b = 1\n', encoding='utf-8')
+        run('add', '-A')
+        assert run_tests.setup_scripts(repo) is None
+        (repo / '.scripts/new.py').unlink()
+        (repo / '.scripts/x.py').unlink()
+        run('add', '-A')
+        assert run_tests.setup_scripts(repo) is None
+        # Once the settings file is committed, every commit that changes a script runs the suite.
+        (repo / '.scripts/x.py').write_text('a = 1  # rendered\n', encoding='utf-8')
+        run('add', '-A')
+        run('commit', '-q', '-m', 'set up')
+        (repo / '.scripts/x.py').write_text('a = 1  # rendered again\n', encoding='utf-8')
+        installed()
+        run('add', '-A')
+        assert run_tests.setup_scripts(repo) is None
+
+
 def main():
     assert HOOK.is_file(), '.githooks/pre-commit is missing'
     assert os.access(HOOK, os.X_OK), '.githooks/pre-commit is not executable'
@@ -71,6 +131,7 @@ def main():
         r = subprocess.run(['sh', str(HOOK)], cwd=d, capture_output=True, text=True, encoding='utf-8')
         assert r.returncode != 0 and 'running the test suite' in r.stderr, r.stderr
     check_commit_with_paths()
+    check_first_commit_after_setup()
     print('OK')
 
 

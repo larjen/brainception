@@ -54,7 +54,7 @@ Why: the number is a promise to the banks that update, and the one part of it a 
 
 ## 2. Agree on the destination
 
-Propose a new folder outside the bank, for example `~/workspace/brain-<YYYY-MM-DD>`, and get the owner's yes. The folder must not exist or must be empty; the script refuses anything else and anything inside the bank.
+Propose a new folder outside the bank, for example a folder next to the bank named `brain-<YYYY-MM-DD>`, and get the owner's yes. The folder must not exist or must be empty; the script refuses anything else and anything inside the bank.
 
 ## 3. Export
 
@@ -85,7 +85,7 @@ Copy the folder to a scratch location outside the bank and set it up there with 
 Why: a name taken from a skill or a rule is found by the scan as a trace, and the trial fails for a reason that is not in the export.
 
 ```bash
-cp -R <export folder> <trial folder>
+python3 -c "import shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2])" <export folder> <trial folder>
 python3 <trial folder>/.scripts/setup_bank.py --root <trial folder> --owner "<invented name>" --language en
 python3 <trial folder>/.scripts/validate.py --root <trial folder>
 git -C <trial folder> rev-parse --show-toplevel
@@ -93,10 +93,10 @@ git -C <trial folder> add -A
 git -C <trial folder> -c user.name="<invented name>" -c user.email=trial@example.org commit -m "First setup"
 ```
 
-`git rev-parse --show-toplevel` must print the trial folder; if it prints anything else, stop. The trial copy is a scratch folder of your own, so `git add -A` is safe there and only there. The first commit runs the test suite through the hook, as `set-up-bank` does for a new owner; do not run `run_tests.py` before the files are added, because the export tests read the files Git tracks and fail in a bank with none.
-Why: a test run before the first commit fails for a reason a new owner never meets.
+`git rev-parse --show-toplevel` must print the trial folder; if it prints anything else, stop. The trial copy is a scratch folder of your own, so `git add -A` is safe there and only there. The first commit runs the hook's short check, as it does for a new owner in `set-up-bank`: the scripts are as setup wrote them, so the hook says that the whole suite was not run. Run it yourself afterwards with `python3 <trial folder>/.scripts/run_tests.py`; it must be green in the trial bank too. Do not run it before the files are added, because the export tests read the files Git tracks and fail in a bank with none.
+Why: a new owner's first commit gets only the short check, so the trial is where the whole suite is proved on the copy, and a test run before the first commit fails for a reason a new owner never meets.
 
-Validation must give no errors other than the skipped PDF check without the environment, and the commit must pass the hook. Do not try it in the export folder itself; that folder is the blank brain to hand over.
+Validation must give no errors other than the skipped PDF check without the environment, the commit must pass the hook, and the suite must be green. Do not try it in the export folder itself; that folder is the blank brain to hand over.
 
 ## 5. Report and hand over
 

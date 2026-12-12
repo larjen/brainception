@@ -51,7 +51,7 @@ The script does not decide what is clutter. Read the candidates and sort them:
 - **Conversation logs:** mechanical batch logs and logs whose work is finished and stands in the notes are clutter. A log with the owner's words, a decision that is not written anywhere else, or an open next step is not proposed.
 - **Plans and proposals:** only when the plan is finished, archived or superseded, and its decisions stand in a current system note or skill. Search for the decisions before the plan is proposed. Plans in progress are not proposed.
 - **Archived project folders:** only when the outcome stands in the bank, as `close-project` requires: finished pieces in `33-Writing/`, opinions and own words in their folders, changes to the bank in the rule, the skill or the script. Read the section »Closed« in the project note and check that what it points to exists. A draft in the folder that no finished piece builds on is mentioned to the owner before the folder is proposed ([Project folders](../../../00-System/Project%20folders.md)).
-- **Archive folders and unused registers:** first search for the path and the file name in notes and scripts with `git grep -n -F "<path>"` (without Git: `grep -rn -F "<path>"` or the agent's own file search). Anything still cited as evidence is not proposed.
+- **Archive folders and unused registers:** first search for the path and the file name in notes and scripts with `git grep -n -F "<path>"` (without Git: the agent's own file search over the whole bank, hidden folders included). Anything still cited as evidence is not proposed.
 
 ## 3. Show the owner the list
 

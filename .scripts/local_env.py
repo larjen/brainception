@@ -364,6 +364,11 @@ def probe(cmd):
     return dict(version=lines[0], path=lines[1])
 
 
+WITHOUT_VENV = ('%s cannot make an environment for packages: its modules venv and ensurepip are missing. Nothing was installed. '
+                'Some systems ship Python without them (on Debian and Ubuntu they are in the system package python3-venv); '
+                'adding them is the owner\'s own step. Tell the owner, or give another Python with --python.')
+
+
 def uv_command():
     """The uv program, also where its folder is not on PATH (uv installs itself in ~/.local/bin or ~/.cargo/bin)."""
     found = shutil.which('uv')
@@ -427,6 +432,8 @@ def build(name, python=None, root=ROOT):
         raise SystemExit('%s requires Python %d.%d or newer; %s is %s. Give another with --python' % ((name,) + low + (python, version)))
     venv = local_dir(root) / spec['path']
     if not interpreter(venv).exists():
+        if subprocess.run([python, '-c', 'import venv, ensurepip'], capture_output=True).returncode:
+            raise SystemExit(WITHOUT_VENV % python)
         subprocess.run([python, '-m', 'venv', str(venv)], check=True)
     py = str(interpreter(venv))
     args = [py, '-m', 'pip', 'install', '--disable-pip-version-check']

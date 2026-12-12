@@ -12,10 +12,19 @@ Run single test files through this script in a bank whose language is not Englis
 
   python3 .scripts/run_tests.py            # all unit tests
   python3 .scripts/run_tests.py traces statements  # only tests whose name contains one of the words
+  python3 .scripts/run_tests.py --commit   # what the hook runs: the whole suite, or the short check below
+
+The bank's first commit after setup gets a short check instead of the suite: when the commit adds the bank's
+settings file and every staged script is byte for byte what setup wrote (the checksums setup recorded in
+00-System/export.json), each staged script is compiled and the schema is checked, and the message says that the suite
+was not run and how to run it. Any other commit that changes a script, also a first commit with a script changed by
+hand, runs the whole suite.
+Why: setup changes only names in the scripts' comments and docstrings, the suite ran on those scripts before they were
+published, and a new owner should not wait many minutes for the first commit.
 
 Exit code 1 if one test fails. Do not commit a script change with a red test.
 """
-import os, subprocess, sys, time
+import hashlib, json, os, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,10 +39,70 @@ def test_env():
     return dict({k: v for k, v in os.environ.items() if k not in drop}, BANK_TEST_LOCALE='en')
 
 
+SETTINGS = '00-System/bank.json'  # written by setup, never part of the brain
+EXPORT = '00-System/export.json'  # setup records the checksum of every system file as installed
+
+
+def setup_scripts(root=ROOT):
+    """The staged scripts as {path: bytes} when the commit being made is the bank's first one after setup and every
+    staged file under .scripts/ is exactly what setup wrote; else None, and the whole suite runs."""
+    def git(*args):
+        return subprocess.run(['git', '-C', str(root), *args], capture_output=True)
+    names = lambda r: [n for n in r.stdout.decode('utf-8').split('\0') if n]
+    staged = git('diff', '--cached', '--name-only', '-z', '--diff-filter=ACMRD')
+    added = git('diff', '--cached', '--name-only', '-z', '--diff-filter=A')
+    if staged.returncode or added.returncode or SETTINGS not in names(added):
+        return None
+    try:
+        installed = json.loads((Path(root) / EXPORT).read_text(encoding='utf-8'))['installed']
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    scripts = {}
+    for rel in names(staged):
+        if rel.startswith('.scripts/'):
+            blob = git('show', ':' + rel)  # the file as staged; a deleted one has none
+            if blob.returncode or not isinstance(installed, dict) or hashlib.sha256(blob.stdout).hexdigest() != installed.get(rel):
+                return None
+            scripts[rel] = blob.stdout
+    return scripts
+
+
+def short_check(scripts, root=ROOT):
+    """The check for the bank's first commit after setup: every staged script compiles, and the schema holds. Returns
+    the failures; the caller says what was left out."""
+    failures = []
+    for rel, data in sorted(scripts.items()):
+        if rel.endswith('.py'):
+            try:
+                compile(data.decode('utf-8'), rel, 'exec')
+            except (SyntaxError, ValueError) as e:
+                failures.append('%s does not compile: %s' % (rel, e))
+    r = subprocess.run([sys.executable, str(Path(root) / '.scripts/bank_schema.py'), '--check'], cwd=root,
+                       capture_output=True, text=True, encoding='utf-8', env=bank_env())
+    if r.returncode:
+        failures.append('bank_schema.py --check failed:\n' + (r.stdout + r.stderr).strip())
+    return failures
+
+
+def bank_env():
+    """The environment for a check of the bank itself: without git's repository variables and without the test locale."""
+    return {k: v for k, v in test_env().items() if k != 'BANK_TEST_LOCALE'}
+
+
 def main():
     if {'-h', '--help'} & set(sys.argv[1:]):
         print(__doc__.strip())
         return
+    if '--commit' in sys.argv[1:]:
+        scripts = setup_scripts()
+        if scripts is not None:
+            failures = short_check(scripts)
+            for f in failures:
+                print(f)
+            print('The bank\'s first commit after setup: the %d staged scripts are as setup wrote them, so a short check ran '
+                  '(each script compiles, and the schema is checked): %s.\nThe whole test suite was NOT run. Run it with: '
+                  'python3 .scripts/run_tests.py' % (len(scripts), '%d failed' % len(failures) if failures else 'passed'))
+            sys.exit(1 if failures else 0)
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     tests = sorted((ROOT / '.scripts').glob('test_*.py'))
     if args:

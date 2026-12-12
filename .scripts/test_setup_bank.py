@@ -21,16 +21,30 @@ def blank_bank(dest):
     """A blank brain as the export makes it from this bank (export_bank.py, run with the bank's real locale)."""
     r = subprocess.run([sys.executable, str(ROOT / '.scripts/export_bank.py'), '--root', str(ROOT), '--dest', str(dest), '--working-tree'],
                        capture_output=True, text=True, encoding='utf-8', env=testbank.without_test_locale())
-    # A name find stops the owner's export until it is judged; it must not stop a commit in the bank.
-    assert r.returncode == 0 or (json.loads(r.stdout)['name_finds'] and not json.loads(r.stdout)['finds']), r.stdout + r.stderr
-    return json.loads(r.stdout)
+    # A name find stops the owner's export until it is judged; it must not stop a commit in the bank. Nor must the
+    # owner's own name in a bank that does not publish the brain.
+    out = json.loads(r.stdout)
+    assert 'error' not in out and not testbank.export_finds(out), r.stdout + r.stderr
+    return out
 
 
 class SetupBank(unittest.TestCase):
+    """One export, copied per test: every test starts from the same blank brain."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.shared = tempfile.TemporaryDirectory()
+        cls.blank = Path(cls.shared.name) / 'blank'
+        cls.export = blank_bank(cls.blank)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.shared.cleanup()
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name) / 'bank'
-        self.export = blank_bank(self.root)
+        shutil.copytree(self.blank, self.root)
 
     def tearDown(self):
         self.tmp.cleanup()

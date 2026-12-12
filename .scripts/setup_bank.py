@@ -37,7 +37,7 @@ Why: setup must be safe to run in the wrong folder, and only the owner decides w
   python3 .scripts/setup_bank.py --owner "Name" --language en [--remote URL] [--root PATH] [--date YYYY-MM-DD]
   python3 .scripts/setup_bank.py --folder-name "Name" [--root PATH]    # the folder name to propose; writes nothing
 
-The proposed folder name is the owner's first name and the brain's title, e.g. `kim-brainception`: lower case, only
+The proposed folder name is the owner's first name and the brain's title, e.g. `<first name>-brainception`: lower case, only
 a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other accents are dropped), so it is safe on every operating
 system and file system, also one that ignores case. The title is `title` in export.json or the export list, else `brain`.
 Why: the folder's name becomes the bank's title, and the owner should recognise the bank as theirs.

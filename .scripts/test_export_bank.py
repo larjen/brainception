@@ -33,9 +33,10 @@ class ExportBank(unittest.TestCase):
 
     def test_export_succeeds_without_traces(self):
         # A note can get the name of an ordinary word at any time. It stops an export until it is judged, but never a commit.
+        # The same goes for the owner's own name in a bank that does not publish the brain.
         result = json.loads(self.result.stdout)
-        self.assertEqual(self.result.returncode, 1 if result['name_finds'] else 0, self.result.stdout + self.result.stderr)
-        self.assertEqual(result['finds'], [])
+        self.assertEqual(self.result.returncode, 1 if result['name_finds'] or result['finds'] else 0, self.result.stdout + self.result.stderr)
+        self.assertEqual(testbank.export_finds(result), [])
         if any((ROOT / p).is_file() for p in result['excluded']):  # an exported bank has neither the scripts nor their texts
             self.assertGreater(result['texts_dropped'], 0)
 

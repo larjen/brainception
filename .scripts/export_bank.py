@@ -21,7 +21,7 @@ sources, history or local environments. In the copy it
 
 - empties the tables of rule notes that fill up with this bank's note titles (Relation proposals),
 - writes README.md, the page a person reads before the first start (the title from the list, what the brain needs, how
-  to begin, every skill and the modules of the export list; when the list names a public `repository`, a text to paste
+  to get Python on Windows, macOS and Linux, how to begin, every skill and the modules of the export list; when the list names a public `repository`, a text to paste
   into an agent that installs the brain from it, and export.json names the repository for setup), and LICENSE (MIT, with the neutral holder from the list); setup replaces the README
   with the bank's front page,
 - gives the copy a version in export.json: the number in the export list (`version`, major.minor.revision; see
@@ -409,6 +409,20 @@ def guide(dest, spec, version, based_on=None, build=None):
              'without the owner\'s yes. Without them the bank works for everything else, and a package can be added or '
              'removed at any time.',
              '- A Markdown reader such as Obsidian is useful for reading and overview. It is not required.', '',
+             '## Getting Python', '',
+             'Check first what is there: `python3 --version`, and on Windows also `python --version` and `py --version`. '
+             'Version 3.9 or later is enough. Installing Python is the owner\'s own step: the agent says how and does not do it.', '',
+             '- **Windows.** Download the installer from https://www.python.org/downloads/ and run it; where it offers to '
+             'add Python to PATH, say yes. Python from the Microsoft Store works too. Open a new terminal afterwards. A '
+             '`python3` that prints nothing or opens the Microsoft Store means that no Python is installed: the command '
+             'is only a shortcut to the store.',
+             '- **macOS.** On a Mac without the developer tools, `python3` runs nothing and a window offers to install '
+             'the command line developer tools. A yes installs them, with Python and Git, and takes some minutes. The '
+             'other way is the installer from https://www.python.org/downloads/; after it, run `Install Certificates.command` '
+             'in the Python folder under Applications once, or fetching from the internet stops with a certificate error.',
+             '- **Linux.** Python is usually installed. If it is not, install the system package `python3` with the '
+             'system\'s own package manager (on Arch the package is called `python`). On Debian and Ubuntu the extra '
+             'packages for PDF sources also need the system package `python3-venv`.', '',
              '## First start', '',
              '1. Put the folder where the bank is to live, and give it the name the bank is to have, for example '
              '`<first name>-%s` in lower case with only a-z, 0-9 and hyphens.' % folder_suffix,

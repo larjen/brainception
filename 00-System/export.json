@@ -1,11 +1,11 @@
 {
  "source_locale": "da",
- "exported": "2026-12-10",
+ "exported": "2026-12-12",
  "title": "Brainception",
  "repository": "https://github.com/larjen/brainception",
  "shown_locale": "en",
- "version": "0.11.0",
- "build": "c3dd974c",
+ "version": "0.11.1",
+ "build": "854375ba",
  "modules": {
   "pdf": 22,
   "fetchers": 5,
@@ -1655,7 +1655,7 @@
    ]
   },
   ".claude/skills/empty-trash/SKILL.md": {
-   "sha256": "f53046a6b555a703dad2608f751a5691c8b3009a65a8b5b26a14979031d2290a",
+   "sha256": "d79be9ba704da27c94bb7b44cac7bcceca9eaef5fc6b3c9b5db33fef2db6e99c",
    "places": [
     [
      938,
@@ -1834,7 +1834,7 @@
      ]
     ],
     [
-     6803,
+     6822,
      21,
      [
       "terms",
@@ -1842,7 +1842,7 @@
      ]
     ],
     [
-     7068,
+     7087,
      14,
      [
       "terms",
@@ -5606,10 +5606,10 @@
    ]
   },
   ".claude/skills/set-up-bank/SKILL.md": {
-   "sha256": "bb81d491b4991f430e07e9101e75400cabacb22e0889918144c37e1aa10c5e2e",
+   "sha256": "571187af1d1b602fc5811bfacb9546c83fab23460face6af25ad05c725eab319",
    "places": [
     [
-     9312,
+     10605,
      12,
      [
       "terms",
@@ -6628,7 +6628,7 @@
    ]
   },
   "00-System/Agent instructions.md": {
-   "sha256": "f2fb9cb01ab0f7562d3397a296f7e18ae0e368bb04522e21bc40aeee6644f777",
+   "sha256": "a12e29305f7e53c6faf7063c7fa1101ff23ac73d2392728d59ce9d119840dc9d",
    "places": [
     [
      69,
@@ -6764,7 +6764,7 @@
    ]
   },
   "00-System/Career text.md": {
-   "sha256": "cd0033b6b1557a8e50e3f1ff2a7c5cda16e3c0982f6b27358f58205086cae36c",
+   "sha256": "21437a66f09a9765a17252205d6c8a55f88bd543a73be14b2fc075dc38ef2e44",
    "places": [
     [
      62,
@@ -6830,7 +6830,7 @@
    ]
   },
   "00-System/Navigation in body text.md": {
-   "sha256": "a9b90323facfd184202a5f5ff73c8d40c4f5b5aa388f73ec6c63f2c0155636b9",
+   "sha256": "9283f3f869f82985d48ca8af87916a0ae2ad1724253f3f30fa100ba828ec81fb",
    "places": [
     [
      74,
@@ -7396,7 +7396,7 @@
    ]
   },
   "00-System/Ontology.md": {
-   "sha256": "4d6962b9cec028fb6f5b623bec42cffa00ed8d7aa9d19135d0e7a9765c7f12d3",
+   "sha256": "9e36041530e1676194743dd1c8b15e8e3fdc4501571bc84fe09b9be2501ee41c",
    "places": [
     [
      59,
@@ -10121,7 +10121,7 @@
    ]
   },
   "00-System/PDF source text.md": {
-   "sha256": "37c9d0150f7a2d6361618ea00b8c031a9bcd328edbe456270b3564b51860351e",
+   "sha256": "173e0cfe0677bd0625f5b24edca58d382c3ea76cbe18c91df7d0cb094a1f38b9",
    "places": [
     [
      66,
@@ -10655,7 +10655,7 @@
    ]
   },
   "00-System/Project folders.md": {
-   "sha256": "728279708cd120265597d89d8480044b01c26816bce878fbbd68a157cf4b5080",
+   "sha256": "f13751e3e0241fd475fe02370f9422b3001588b81d51cafe4534e4c8c5ad5090",
    "places": [
     [
      66,
@@ -10904,7 +10904,7 @@
    ]
   },
   "00-System/Relation proposals.md": {
-   "sha256": "7e42d721e50a94d3395c5ca7597519ea9633767cc761b17dacc5e040cd7fa17f",
+   "sha256": "58c5e06091486559e74a99b0cbb0f1879a37eaeba0a624caf5a149f946da7180",
    "places": [
     [
      69,
@@ -10926,7 +10926,7 @@
    ]
   },
   "00-System/Source folders.md": {
-   "sha256": "b8ec2444638337393cc0eb41dd5e5900b485b9952fabd50b54749b50ad440775",
+   "sha256": "1cd83e6aa0678baeea1dd8de7cea4ee205b67363e913ff8842833c8f0ad1440b",
    "places": [
     [
      65,
@@ -11191,7 +11191,7 @@
    ]
   },
   "00-System/Theme structure.md": {
-   "sha256": "cef0a0ad4dd98c55e7d3df10fe1709dc18308d3d8f1c261fda942a86e7d635a9",
+   "sha256": "53962bf8c51fd224149adb6ab7cd69e7486970e0dc4c9c938d8fc617866b0624",
    "places": [
     [
      66,
@@ -11263,7 +11263,7 @@
    ]
   },
   "00-System/Workflows.md": {
-   "sha256": "f15a6a78c5fd212632570833d1876501c7056ef4fb34006338e089c21f9f9fb6",
+   "sha256": "216d399d09ff0ce406610b0e7db64fa67170a7ac6281461c417f553178cc2d20",
    "places": [
     [
      60,
@@ -11583,7 +11583,7 @@
      ]
     ],
     [
-     16145,
+     16333,
      42,
      [
       "terms",
@@ -11591,7 +11591,7 @@
      ]
     ],
     [
-     17178,
+     17366,
      38,
      [
       "terms",
@@ -11599,7 +11599,7 @@
      ]
     ],
     [
-     18336,
+     18524,
      6,
      [
       "headings",
@@ -11607,7 +11607,7 @@
      ]
     ],
     [
-     18876,
+     19064,
      14,
      [
       "terms",
@@ -11615,7 +11615,7 @@
      ]
     ],
     [
-     19123,
+     19311,
      10,
      [
       "folders",
@@ -11623,7 +11623,7 @@
      ]
     ],
     [
-     20887,
+     21075,
      16,
      [
       "folders",
@@ -11631,7 +11631,7 @@
      ]
     ],
     [
-     21312,
+     21500,
      12,
      [
       "files",
@@ -11639,7 +11639,7 @@
      ]
     ],
     [
-     21536,
+     21724,
      8,
      [
       "values",
@@ -11648,7 +11648,7 @@
      ]
     ],
     [
-     21551,
+     21739,
      8,
      [
       "statuses",
@@ -11657,7 +11657,7 @@
      ]
     ],
     [
-     21598,
+     21786,
      4,
      [
       "values",
@@ -11666,7 +11666,7 @@
      ]
     ],
     [
-     21618,
+     21806,
      5,
      [
       "values",
@@ -11675,7 +11675,7 @@
      ]
     ],
     [
-     22184,
+     22372,
      14,
      [
       "values",
@@ -11684,7 +11684,7 @@
      ]
     ],
     [
-     23683,
+     23871,
      17,
      [
       "terms",
@@ -11692,7 +11692,7 @@
      ]
     ],
     [
-     24208,
+     24396,
      16,
      [
       "folders",
@@ -11700,7 +11700,7 @@
      ]
     ],
     [
-     24251,
+     24439,
      30,
      [
       "terms",
@@ -11708,7 +11708,7 @@
      ]
     ],
     [
-     24306,
+     24494,
      23,
      [
       "terms",
@@ -11716,7 +11716,7 @@
      ]
     ],
     [
-     27175,
+     27363,
      13,
      [
       "terms",
@@ -12698,7 +12698,7 @@
    ]
   },
   ".scripts/local_env.py": {
-   "sha256": "aaf1006db766cacec703f92d7401b769d228e40b9cb8ddef577590b116de2d34",
+   "sha256": "69f806dfcf128cc734c1e1faf296b74e7a6df717e4c857cc3673aaf20ba66d77",
    "places": [
     [
      192,
@@ -13373,7 +13373,7 @@
    ]
   },
   ".scripts/shrink_pdf.py": {
-   "sha256": "f8ca6cda8443539dca5496442d301a9aa74996e1cb213c9eafa537dc0b40e09b",
+   "sha256": "231889357c621530e3babe41090002014830a5f94cba474da647f8c992af4335",
    "places": [
     [
      738,

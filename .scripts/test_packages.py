@@ -90,6 +90,25 @@ class Packages(unittest.TestCase):
             self.assertEqual(built, [('pdf', None), ('docling', '/a/python3.12'), ('models', None)])
             self.assertTrue(out['ok'])
 
+    def test_a_python_without_venv_is_said_in_plain_words_and_nothing_is_installed(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            real = local_env.subprocess.run
+            calls = []
+
+            def run(cmd, **kw):
+                calls.append(cmd)
+                if cmd[1:3] == ['-c', 'import venv, ensurepip']:
+                    return mock.Mock(returncode=1)
+                if 'venv' in cmd or 'pip' in cmd:
+                    raise AssertionError('nothing may be built or installed: %r' % (cmd,))
+                return real(cmd, **kw)
+            with mock.patch.object(local_env.subprocess, 'run', run):
+                with self.assertRaises(SystemExit) as stop:
+                    local_env.build('pdf', python=sys.executable, root=root)
+            self.assertIn('venv and ensurepip are missing', str(stop.exception))
+            self.assertIn('Nothing was installed', str(stop.exception))
+
     def test_a_role_without_its_package_names_the_package(self):
         with tempfile.TemporaryDirectory() as tmp:
             local_env.init(Path(tmp))

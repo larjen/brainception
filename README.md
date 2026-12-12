@@ -3,7 +3,7 @@
 
 A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when the owner sets it up.
 
-Version 0.11.0 (build c3dd974c).
+Version 0.11.1 (build 854375ba).
 
 ## Install
 
@@ -26,6 +26,14 @@ The bank is set up on your computer and stays there. Nothing is pushed to this r
 - Python 3.9 or later, and nothing else: no packages are installed. The one library the scripts use, PyYAML, comes with the brain as source in `.scripts/yaml/` (MIT). Where `python3` does not exist, as on many Windows machines, use `python` or `py`.
 - Only for PDF sources, and only if the owner asks for it: one of two extra packages in a hidden folder. The light one, about 80 MB, reads a PDF's own text layer and builds with the same Python. The full one, about 2.2 GB, adds Docling and OCR for long, complex and scanned PDFs and needs Python 3.12 or newer (the agent also finds one installed by uv). The agent shows the for and against of each and fetches nothing without the owner's yes. Without them the bank works for everything else, and a package can be added or removed at any time.
 - A Markdown reader such as Obsidian is useful for reading and overview. It is not required.
+
+## Getting Python
+
+Check first what is there: `python3 --version`, and on Windows also `python --version` and `py --version`. Version 3.9 or later is enough. Installing Python is the owner's own step: the agent says how and does not do it.
+
+- **Windows.** Download the installer from https://www.python.org/downloads/ and run it; where it offers to add Python to PATH, say yes. Python from the Microsoft Store works too. Open a new terminal afterwards. A `python3` that prints nothing or opens the Microsoft Store means that no Python is installed: the command is only a shortcut to the store.
+- **macOS.** On a Mac without the developer tools, `python3` runs nothing and a window offers to install the command line developer tools. A yes installs them, with Python and Git, and takes some minutes. The other way is the installer from https://www.python.org/downloads/; after it, run `Install Certificates.command` in the Python folder under Applications once, or fetching from the internet stops with a certificate error.
+- **Linux.** Python is usually installed. If it is not, install the system package `python3` with the system's own package manager (on Arch the package is called `python`). On Debian and Ubuntu the extra packages for PDF sources also need the system package `python3-venv`.
 
 ## First start
 

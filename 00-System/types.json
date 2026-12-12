@@ -707,7 +707,7 @@
    "in_competence_area",
    "awarded_degree"
   ],
-  "reason_required_from": "2026-12-10",
+  "reason_required_from": "2026-12-12",
   "reason_required": [
    "explains",
    "example_of",
@@ -749,9 +749,9 @@
  },
  "renamed": {},
  "rule_start": {
-  "bound_citation": "2026-12-10",
-  "improvement_expectation": "2026-12-10",
-  "improvement_keep": "2026-12-10",
-  "night_handled_section": "2026-12-10"
+  "bound_citation": "2026-12-12",
+  "improvement_expectation": "2026-12-12",
+  "improvement_keep": "2026-12-12",
+  "night_handled_section": "2026-12-12"
  }
 }

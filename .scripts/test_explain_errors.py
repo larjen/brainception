@@ -40,6 +40,24 @@ class ExplainErrors(unittest.TestCase):
         lines = explain_errors.explanation(ModuleNotFoundError, ModuleNotFoundError('x', name='pikepdf'), None, 'x.py')
         self.assertTrue(any('--add pdf-light' in l for l in lines))
 
+    def test_a_certificate_error_is_a_fault_of_the_machine_with_the_owners_step(self):
+        import urllib.error
+        error = urllib.error.URLError('[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate')
+        text = '\n'.join(explain_errors.explanation(type(error), error, None, script='fetch_webpage.py'))
+        self.assertIn('could not check the certificate', text)
+        self.assertIn('Install Certificates.command', text)
+        self.assertIn('Never turn the certificate check off', text)
+
+    def test_only_the_package_program_installs(self):
+        """No script but local_env.py runs or recommends an installer (rule 14)."""
+        import re
+        from pathlib import Path
+        here = Path(__file__).resolve().parent
+        found = [p.name for p in sorted(here.glob('*.py'))
+                 if p.name != 'local_env.py' and not p.name.startswith('test_')
+                 and re.search(r"pip install|'pip'|-m pip|uv pip|brew install|apt install|apt-get", p.read_text(encoding='utf-8'))]
+        self.assertEqual(found, [])
+
     def test_other_exits_are_untouched(self):
         r = run("raise SystemExit('a message the script wrote itself')")
         self.assertEqual((r.returncode, r.stderr.strip()), (1, 'a message the script wrote itself'))

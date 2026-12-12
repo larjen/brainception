@@ -34,7 +34,7 @@ try:
  from pypdf import PdfReader
  import pdf_limits; pdf_limits.raise_parsing_limit()
 except ImportError as e:
- if not {'-h','--help'}&set(sys.argv[1:]):sys.exit('%s is missing. Install: python -m pip install -r .scripts/requirements-pdf.txt'%e.name)  # the help needs no packages
+ if not {'-h','--help'}&set(sys.argv[1:]):sys.exit('%s is missing: shrinking needs the package pdf-light, which is not installed or not the Python that ran this. Run it as python3 .scripts/local_env.py --run pdf -- .scripts/shrink_pdf.py ...; if the package is not installed, ask the owner before python3 .scripts/local_env.py --add pdf-light. Install nothing by hand.'%e.name)  # the help needs no packages
 R=Path(__file__).resolve().parents[1]
 LIST=R/term('00-System/curation/shrunk-attachments.json')
 MIN_IMAGE=50_000;MIN_COLORS=4096;MAX_SIDE=2000;JPEG_Q=85;MAX_IMAGE_RATIO=0.70
