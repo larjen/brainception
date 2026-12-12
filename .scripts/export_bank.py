@@ -21,7 +21,7 @@ sources, history or local environments. In the copy it
 
 - empties the tables of rule notes that fill up with this bank's note titles (Relation proposals),
 - writes README.md, the page a person reads before the first start (the title from the list, what the brain needs, how
-  to get Python on Windows, macOS and Linux, how to begin, every skill and the modules of the export list; when the list names a public `repository`, a text to paste
+  to get Python on Windows, macOS and Linux, how to begin, what to try first and every skill in one line; when the list names a public `repository`, a text to paste
   into an agent that installs the brain from it, and export.json names the repository for setup), and LICENSE (MIT, with the neutral holder from the list); setup replaces the README
   with the bank's front page,
 - gives the copy a version in export.json: the number in the export list (`version`, major.minor.revision; see
@@ -358,19 +358,37 @@ def skill_rows(dest):
     return rows
 
 
+def first_sentence(text):
+    """What a skill does: its description up to the first full stop. The rest, when to use it, is in the skill itself."""
+    return re.split(r'(?<=[a-zæøå0-9)])\. (?=[A-Z])', text, 1)[0].rstrip('.') + '.'
+
+
 def guide(dest, spec, version, based_on=None, build=None):
-    """The page a person reads before the first start: what this is, what it needs, how to begin and what is in it.
-    Written in English, the shared system language, from the copy itself, so it never names more than the copy holds."""
-    module_of = {p: name for name, files in spec['module_files'].items() for p in files}
-    module = lambda skill: module_of.get('.claude/skills/%s/SKILL.md' % skill, 'core')
+    """The page a person reads before the first start: what this is, what one gets, what it needs, how to begin, what to
+    try first and every skill in one line. Written in English, the shared system language, from the copy itself, so it
+    never names more than the copy holds. The modules of the export list are not on the page: every one of them is in
+    every copy, so they are no choice a reader has."""
     cell = lambda s: s.replace('|', '\\|')
     repository = spec.get('repository')
     folder_suffix = re.sub('[^a-z0-9]+', '-', (spec.get('title') or 'brain').lower()).strip('-') or 'brain'
     lines = [GUIDE_MARK, '# %s' % (spec.get('title') or 'Blank brain'), '',
-             'A knowledge bank for one owner, kept as Markdown notes in a folder and worked by an AI agent. This copy '
-             'holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or '
-             'settings; they come when the owner sets it up.', '',
-             'Version %s%s.' % (version, ' (build %s)' % build if build else '') + (' Based on version %s.' % based_on if based_on else ''), '']
+             'A knowledge bank that an AI agent keeps for you. You give it what you read, watch and think. It keeps the '
+             'sources, writes down what they say with a citation checked against the original, and sets it beside what you '
+             'think yourself. Everything is Markdown notes in a folder on your own computer.', '',
+             'Version %s%s.' % (version, ' (build %s)' % build if build else '') + (' Based on version %s.' % based_on if based_on else ''), '',
+             '## What you get', '',
+             '- **Sources kept whole.** Articles, PDFs, web pages, video subtitles and posts are saved unchanged, each with '
+             'an edition made for reading.',
+             '- **Statements you can trace.** The agent extracts the central claims, findings, opinions and advice of a '
+             'source. Each one names its sender and is tied to a citation that is checked against the original.',
+             '- **Your own opinions, kept apart.** What you think is recorded in your words and marked as yours. The agent '
+             'writes its counterpoint beside it and never changes your wording.',
+             '- **Tensions.** Where two statements pull against each other, the bank says so instead of smoothing it over.',
+             '- **Projects.** One folder for each thing you write or think through, with the agent as sparring partner.',
+             '- **A trail.** Every task is logged, and with Git every change can be seen and undone.',
+             '- **Private by default.** The bank stays on your computer. Nothing is pushed or shared unless you ask.', '',
+             'This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, '
+             'sources or settings; they come when you set it up.', '']
     if repository:
         # One text to paste into an agent that can run commands; it fetches the brain itself, so nothing is downloaded by hand.
         lines += ['## Install', '',
@@ -388,30 +406,28 @@ def guide(dest, spec, version, based_on=None, build=None):
                   '3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.',
                   '4. When it is done, tell me to open that folder for all later work with the bank.',
                   '```', '',
-                  'The bank is set up on your computer and stays there. Nothing is pushed to this repository. To take a '
-                  'newer version later, ask the agent to update the bank: the skill `update-bank` fetches it, shows what '
-                  'changes and writes only the system files on your yes, never your notes. A bank installed before that skill '
-                  'existed gets it by copying `.scripts/update_bank.py` from this repository into the bank; the script '
-                  'runs there on its own, and the first update brings the rest.', '']
+                  'The agent asks for your name and the language of your notes, and sets the bank up on your computer. '
+                  'Nothing is pushed to this repository.', '']
     lines += [
              '## What it needs', '',
-             '- An AI coding agent that reads `AGENTS.md` or `CLAUDE.md` and the skills in `.claude/skills/`.',
-             '- Git is optional. With Git the bank keeps its history: a deleted file can be fetched back, checks cover only '
-             'what changed, and the bank can be kept in a private GitHub repository if the owner wants. Without Git the bank '
-             'works all the same; nightly maintenance and export need Git, and the bank can be put under Git later.',
-             '- Python 3.9 or later, and nothing else: no packages are installed. The one library the scripts use, PyYAML, '
+             '| | |', '| --- | --- |',
+             '| **An AI coding agent** | One that can run commands and reads `AGENTS.md` or `CLAUDE.md` and the skills in '
+             '`.claude/skills/`. |',
+             '| **Python 3.9 or later** | Nothing else: no packages are installed. The one library the scripts use, PyYAML, '
              'comes with the brain as source in `.scripts/yaml/` (MIT). Where `python3` does not exist, as on many Windows '
-             'machines, use `python` or `py`.',
-             '- Only for PDF sources, and only if the owner asks for it: one of two extra packages in a hidden folder. '
-             'The light one, about 80 MB, reads a PDF\'s own text layer and builds with the same Python. The full one, '
-             'about 2.2 GB, adds Docling and OCR for long, complex and scanned PDFs and needs Python 3.12 or newer '
-             '(the agent also finds one installed by uv). The agent shows the for and against of each and fetches nothing '
-             'without the owner\'s yes. Without them the bank works for everything else, and a package can be added or '
-             'removed at any time.',
-             '- A Markdown reader such as Obsidian is useful for reading and overview. It is not required.', '',
+             'machines, use `python` or `py`. |',
+             '| Git, optional | With Git the bank keeps its history: a deleted file can be fetched back, checks cover only '
+             'what changed, and the bank can be kept in a private GitHub repository if you want. Without Git the bank '
+             'works all the same; nightly maintenance and export need Git, and the bank can be put under Git later. |',
+             '| PDF support, optional | One of two extra packages in a hidden folder, only if you ask for it. The light '
+             'one, about 80 MB, reads a PDF\'s own text layer and builds with the same Python. The full one, about 2.2 GB, '
+             'adds Docling and OCR for long, complex and scanned PDFs and needs Python 3.12 or newer (the agent also finds '
+             'one installed by uv). The agent shows the for and against of each and fetches nothing without your yes. '
+             'Without them the bank works for everything else, and a package can be added or removed at any time. |',
+             '| A Markdown reader, optional | Obsidian or another reader is useful for reading and overview. |', '',
              '## Getting Python', '',
              'Check first what is there: `python3 --version`, and on Windows also `python --version` and `py --version`. '
-             'Version 3.9 or later is enough. Installing Python is the owner\'s own step: the agent says how and does not do it.', '',
+             'Version 3.9 or later is enough. Installing Python is your own step: the agent says how and does not do it.', '',
              '- **Windows.** Download the installer from https://www.python.org/downloads/ and run it; where it offers to '
              'add Python to PATH, say yes. Python from the Microsoft Store works too. Open a new terminal afterwards. A '
              '`python3` that prints nothing or opens the Microsoft Store means that no Python is installed: the command '
@@ -423,25 +439,38 @@ def guide(dest, spec, version, based_on=None, build=None):
              '- **Linux.** Python is usually installed. If it is not, install the system package `python3` with the '
              'system\'s own package manager (on Arch the package is called `python`). On Debian and Ubuntu the extra '
              'packages for PDF sources also need the system package `python3-venv`.', '',
-             '## First start', '',
+             '## Setting it up by hand', '',
+             ('The text under Install does these steps for you. ' if repository else '') +
+             'With a copy of the folder already on your computer:', '',
              '1. Put the folder where the bank is to live, and give it the name the bank is to have, for example '
              '`<first name>-%s` in lower case with only a-z, 0-9 and hyphens.' % folder_suffix,
              '2. Open the folder with the agent and ask it to set up the bank. `AGENTS.md` sends it to the skill `set-up-bank`, '
-             'which asks for the owner\'s name and the content language, makes the folders and the owner\'s pages, and with Git '
-             'makes the first commit and asks whether the owner wants the bank in a private GitHub repository.',
+             'which asks for your name and the content language, makes the folders and your own pages, and with Git '
+             'makes the first commit and asks whether you want the bank in a private GitHub repository.',
              '3. Setup replaces this page with the bank\'s own front page.', '',
-             'Everything in a bank is treated as confidential. Nothing is pushed or shared unless the owner asks.', '',
+             '## Things to try first', '',
+             'Open the bank\'s folder with the agent and say what you want in your own words. Some places to begin:', '',
+             '| Say | What happens |', '| --- | --- |',
+             '| "Put this in the bank", with a file or a link | The source is put in the queue for ingestion. |',
+             '| "Ingest the queue now" | Each source gets its note and a reading edition, and its central statements are '
+             'extracted, given topics and checked for tensions with what the bank already holds. |',
+             '| "I think …" | Your opinion is recorded in your words, as yours. |',
+             '| "What do I think about …?" | The agent finds your own opinions and the statements around them. |',
+             '| "Does this statement hold?" | The statement is checked against the source\'s original, and an overstated '
+             'rendering is corrected with its history kept. |',
+             '| "I want to write about …" | A project folder is made with your brief, a goal and a next step. |',
+             '| "What is the bank missing?" | The agent shows where sources are unchecked, statements lack a source and '
+             'duplicates wait. |', '',
+             '## Updating', '',
+             'Ask the agent to update the bank. The skill `update-bank` fetches the newer version, shows what changes and '
+             'writes only the system files on your yes, never your notes. A bank installed before that skill existed gets '
+             'it by copying `.scripts/update_bank.py` from %s into the bank; the script runs there on its own, and the first '
+             'update brings the rest.' % ('this repository' if repository else 'a newer copy'), '',
              '## Skills', '',
-             'The agent picks the skill from the task; `00-System/Workflows.md` says which. The column Part says whether a '
-             'skill is in the core or in a module.', '',
-             '| Skill | Part | What it does and when |', '| --- | --- | --- |']
-    lines += ['| `%s` | %s | %s |' % (name, module(name), cell(text)) for name, text in skill_rows(dest)]
-    lines += ['', '## Modules', '',
-              'The core is setup, sources, statements, opinions, projects, logs and the check. The modules below are the parts '
-              'a bank can live without. All of them are in this copy; the tests, the type registry and the locale files are '
-              'shared, so removing a module takes more than deleting its files.', '',
-              '| Module | What | Files |', '| --- | --- | --- |']
-    lines += ['| %s | %s | %d |' % (name, cell(spec['modules'][name]['about']), len(files)) for name, files in spec['module_files'].items()]
+             'The agent picks the skill from the task, so you never have to name one. `00-System/Workflows.md` says which '
+             'skill a task goes to, and the whole text of a skill, with when it is used, is in `.claude/skills/<skill>/SKILL.md`.', '',
+             '| Skill | What it does |', '| --- | --- |']
+    lines += ['| `%s` | %s |' % (name, cell(first_sentence(text))) for name, text in skill_rows(dest)]
     lines += ['', '## Licence', '', 'MIT; see `LICENSE`. The copy may be used, changed and passed on.', '']
     return '\n'.join(lines)
 

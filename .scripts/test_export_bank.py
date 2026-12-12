@@ -54,7 +54,7 @@ class ExportBank(unittest.TestCase):
                          'Kurateringsstatus.md', 'Domaener.md', 'Journal.md'}, set())
 
     def test_guide_licence_and_version(self):
-        # A person reads the guide before the first start: what the brain needs, every skill and the modules.
+        # A person reads the guide before the first start: what the brain needs and every skill in one line.
         d, result = self.dest, json.loads(self.result.stdout)
         guide = (d / 'README.md').read_text(encoding='utf-8')
         self.assertTrue(guide.startswith(export_bank.GUIDE_MARK))
@@ -65,8 +65,11 @@ class ExportBank(unittest.TestCase):
         spec = json.loads((ROOT / '.scripts/export_list.json').read_text(encoding='utf-8'))
         self.assertEqual(set(result['modules']), set(spec['modules']))
         self.assertTrue(all(result['modules'].values()))
-        self.assertIn('| `journal` | journal | ', guide)
-        self.assertIn('| `set-up-bank` | core | ', guide)
+        # The modules stay in the export list and the record; the page names none, since no reader can choose one.
+        self.assertNotIn('## Modules', guide)
+        self.assertNotIn('| core |', guide)
+        self.assertIn('| `journal` | Keep the owner', guide)  # what the skill does; when to use it is in the skill
+        self.assertNotIn('Use when', guide)
         licence = (d / 'LICENSE').read_text(encoding='utf-8')
         self.assertTrue(licence.startswith('MIT License'))
         self.assertIn(spec['licence_holder'], licence)
