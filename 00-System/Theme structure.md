@@ -22,7 +22,7 @@ Content is classified directly against the bank's own domains and subdomains in 
 
 ## Rules
 
-- **Two levels:** domains and subdomains. Domains are themes about the world; a domain with the key `career` is the owner's own working life and has no subdomains. Domains and subdomains are approved by the owner; the agent proposes new ones. A new bank starts without domains, and the first is proposed when the first sources need one. A domain or subdomain is created with `python3 .scripts/add_domain.py` on the owner's yes (the skill `assign-topics`), never by hand, because the type registry, the domains page and the topic notes must agree.
+- **Two levels:** domains and subdomains. Domains are themes about the world; a domain with the key `career` is the owner's own working life and has no subdomains. Domains and subdomains are approved by the owner; the agent proposes new ones. A new bank starts without domains, and the first is proposed when the first sources need one. A domain or subdomain is created with `python3 00-System/scripts/add_domain.py` on the owner's yes (the skill `assign-topics`), never by hand, because the type registry, the domains page and the topic notes must agree.
 - **Classification:** every subject note (source, claim, tension, opinion, own words) gets 1–3 subdomains, the most important first. The domain follows from the subdomain.
 - **Search words:** every subdomain has search words in the content language and English. Search uses them as synonyms, so a search in one language also finds the other.
 - **Names** are unique across the whole vault.

@@ -23,7 +23,7 @@ Why: finished projects should be archived and eventually removed, so the bank ho
 ## 1. Show the plan
 
 ```bash
-python3 .scripts/projects.py close --title "<Title>" --status completed|abandoned
+python3 00-System/scripts/projects.py close --title "<Title>" --status completed|abandoned
 ```
 
 Without `--apply` the script changes nothing and shows what the closing will do: which finished pieces (`ready`, `published`) move to `33-Writing/`, which drafts follow the folder into the archive, and which notes outside the folder point to the project with `part_of` and get `related` instead. The script rejects a folder that holds notes of other types than pieces and logs; move them first. Markdown files in `Material/` are working files, not notes, and follow the folder. The plan needs neither the owner's yes, a log nor safeguard 2; they are required only with `--apply`.
@@ -39,11 +39,11 @@ Without `--apply` the script changes nothing and shows what the closing will do:
 When the owner has said yes to the closing (quote verbatim in `--yes`), create the log with `write-log` so `--log` points to a file that exists, and run:
 
 ```text
-python3 .scripts/projects.py close --title "<Title>" --status completed|abandoned --yes "<the owner's words>" --log "[[<log>]]" --brief-settled --apply
+python3 00-System/scripts/projects.py close --title "<Title>" --status completed|abandoned --yes "<the owner's words>" --log "[[<log>]]" --brief-settled --apply
 ```
 
-The script checks everything before it moves the first file, so a refusal, for example a finished piece whose file name is already taken in `33-Writing/`, leaves the project as it was. It then sets the status, writes the »Closed« section with the owner's words and the log, moves the folder to `99-Archive/Projects/<Title>/` and rebuilds the navigation on the affected notes. Then run `python3 .scripts/browse_overviews.py`, so `Project overview` is up to date.
+The script checks everything before it moves the first file, so a refusal, for example a finished piece whose file name is already taken in `33-Writing/`, leaves the project as it was. It then sets the status, writes the »Closed« section with the owner's words and the log, moves the folder to `99-Archive/Projects/<Title>/` and rebuilds the navigation on the affected notes. Then run `python3 00-System/scripts/browse_overviews.py`, so `Project overview` is up to date.
 
 ## 4. Finish
 
-`python3 .scripts/validate.py --changed` must give 0 errors. Commit the closing together with the log. Answer the owner in one line: what was moved out, and that the folder will be on the list at the next monthly clean-up. Record gaps and errors, including your own, with `log-improvement`; if there is nothing to record, say so in the log.
+`python3 00-System/scripts/validate.py --changed` must give 0 errors. Commit the closing together with the log. Answer the owner in one line: what was moved out, and that the folder will be on the list at the next monthly clean-up. Record gaps and errors, including your own, with `log-improvement`; if there is nothing to record, say so in the log.

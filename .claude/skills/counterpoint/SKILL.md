@@ -31,11 +31,11 @@ Under the note's `## Counterpoint`: what speaks against it, what the statement c
 
 ## 3. Write with the tool
 
-Always write with `.scripts/counterpoint_note.py`, never by loading and dumping the note again.
+Always write with `00-System/scripts/counterpoint_note.py`, never by loading and dumping the note again.
 Why: loading and dumping the note again rewrites the metadata of the owner's note.
 
 ```bash
-python3 .scripts/counterpoint_note.py --note "<path>" --label "<source or sender>" --text-file counterpoint.md \
+python3 00-System/scripts/counterpoint_note.py --note "<path>" --label "<source or sender>" --text-file counterpoint.md \
     --actor-file actor.json --date <date> --scope "Agent's counterpoint added under Counterpoint (<label>)."
 ```
 

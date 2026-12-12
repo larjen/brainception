@@ -3,7 +3,7 @@
 
 A knowledge bank that an AI agent keeps for you. You give it what you read, watch and think. It keeps the sources, writes down what they say with a citation checked against the original, and sets it beside what you think yourself. Everything is Markdown notes in a folder on your own computer.
 
-Version 0.11.2 (build a5de1f32).
+Version 0.12.0 (build 73b26977).
 
 ## What you get
 
@@ -36,7 +36,7 @@ The agent asks for your name and the language of your notes, and sets the bank u
 | | |
 | --- | --- |
 | **An AI coding agent** | One that can run commands and reads `AGENTS.md` or `CLAUDE.md` and the skills in `.claude/skills/`. |
-| **Python 3.9 or later** | Nothing else: no packages are installed. The one library the scripts use, PyYAML, comes with the brain as source in `.scripts/yaml/` (MIT). Where `python3` does not exist, as on many Windows machines, use `python` or `py`. |
+| **Python 3.9 or later** | Nothing else: no packages are installed. The one library the scripts use, PyYAML, comes with the brain as source in `00-System/scripts/yaml/` (MIT). Where `python3` does not exist, as on many Windows machines, use `python` or `py`. |
 | Git, optional | With Git the bank keeps its history: a deleted file can be fetched back, checks cover only what changed, and the bank can be kept in a private GitHub repository if you want. Without Git the bank works all the same; nightly maintenance and export need Git, and the bank can be put under Git later. |
 | PDF support, optional | One of two extra packages in a hidden folder, only if you ask for it. The light one, about 80 MB, reads a PDF's own text layer and builds with the same Python. The full one, about 2.2 GB, adds Docling and OCR for long, complex and scanned PDFs and needs Python 3.12 or newer (the agent also finds one installed by uv). The agent shows the for and against of each and fetches nothing without your yes. Without them the bank works for everything else, and a package can be added or removed at any time. |
 | A Markdown reader, optional | Obsidian or another reader is useful for reading and overview. |
@@ -73,7 +73,7 @@ Open the bank's folder with the agent and say what you want in your own words. S
 
 ## Updating
 
-Ask the agent to update the bank. The skill `update-bank` fetches the newer version, shows what changes and writes only the system files on your yes, never your notes. A bank installed before that skill existed gets it by copying `.scripts/update_bank.py` from this repository into the bank; the script runs there on its own, and the first update brings the rest.
+Ask the agent to update the bank. The skill `update-bank` fetches the newer version, shows what changes and writes only the system files on your yes, never your notes. A bank from before version 0.12 has a folder `.scripts/` and is converted to the new layout first: ask the agent to follow "A bank in the old layout" in `.claude/skills/update-bank/SKILL.md` of this repository.
 
 ## Skills
 
@@ -101,7 +101,7 @@ The agent picks the skill from the task, so you never have to name one. `00-Syst
 | `ingest-source` | Ingest new sources into the bank – duplicate check, source note, reading edition, statements, counterpoint, tensions, actors, topics, opinion proposals, log and validation. |
 | `journal` | Keep the owner's personal journal with events, reflections, decisions and dated follow-up. |
 | `link-notes` | Choose and write the connection between two notes from the relation registry, with test questions, one reasoning line per connection and proposals instead of direct connections to the owner's own notes. |
-| `log-improvement` | Shared block that records gaps and errors, including the agent's own, in 00-System/Improvements.md without changing the bank. |
+| `log-improvement` | Shared block that records gaps and errors, including the agent's own, in 03-Bank/Improvements.md without changing the bank. |
 | `maintain` | Curate the bank's content in small, safe batches – source check, check depth, duplicates, tensions, statements without a source – also nightly without the owner. |
 | `manage-packages` | Show, add, check and remove the bank's extra packages – pdf-light and pdf-full – with a short for and against for each, and only on the owner's yes. |
 | `merge-duplicates` | Find and merge duplicate notes and PDFs – people, organisations, sources, statements and topics – with verified identity and every origin kept. |

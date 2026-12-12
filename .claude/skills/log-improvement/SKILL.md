@@ -1,6 +1,6 @@
 ---
 name: log-improvement
-description: Shared block that records gaps and errors, including the agent's own, in 00-System/Improvements.md without changing the bank. Used by every skill at the end, and when an agent discovers an error or a rule gap or gets a correction from the owner. Whether a wish or a correction from the owner is a repetition is decided first with recurring-needs.
+description: Shared block that records gaps and errors, including the agent's own, in 03-Bank/Improvements.md without changing the bank. Used by every skill at the end, and when an agent discovers an error or a rule gap or gets a correction from the owner. Whether a wish or a correction from the owner is a repetition is decided first with recurring-needs.
 ---
 
 # Log improvement
@@ -14,7 +14,7 @@ Why: recording is cheap and safe, but the owner decides what changes in the bank
 | --- | --- |
 | Kind | block |
 | Takes | an observation from another skill or a task: kind, area, consequence, what happened, proposal and the task's log |
-| Delivers | a new item or a new occurrence in `00-System/Improvements.md`, or »nothing to record« in the task's log |
+| Delivers | a new item or a new occurrence in `03-Bank/Improvements.md`, or »nothing to record« in the task's log |
 | Object types | `system` |
 | Uses | –; the items are shown to the owner by `improve-bank` and `review-night-run`, the counting rules are in `recurring-needs`, the caller's log is from `write-log` |
 | Needs the owner's yes | no for recording; yes for any change an item leads to |
@@ -47,11 +47,11 @@ The consequence decides when the item is ready to be shown to the owner in `impr
 
 ## 2. Find before you create
 
-Run `python3 .scripts/improvement_register.py list --area <skill or script>` for each skill or script the gap concerns, and read those items in the register. If it is the same gap, add an occurrence; otherwise create a new item. A new attempt after the same error in the same task is not a new occurrence.
+Run `python3 00-System/scripts/improvement_register.py list --area <skill or script>` for each skill or script the gap concerns, and read those items in the register. If it is the same gap, add an occurrence; otherwise create a new item. A new attempt after the same error in the same task is not a new occurrence.
 
 ```bash
-python3 .scripts/improvement_register.py occurrence --id <id> --date <date> --log "[[<the task's log>]]" --text "<what happened this time>"
-python3 .scripts/improvement_register.py new --category <kind> --area <skill or script> --consequence <consequence> \
+python3 00-System/scripts/improvement_register.py occurrence --id <id> --date <date> --log "[[<the task's log>]]" --text "<what happened this time>"
+python3 00-System/scripts/improvement_register.py new --category <kind> --area <skill or script> --consequence <consequence> \
   --title "<short title>" --what "<what happened>" --proposal "<concrete change>" --date <date> --log "[[<the task's log>]]" \
   [--text "<the first occurrence's text; without it the occurrence only says »Registreret.«>"]
 ```
@@ -63,7 +63,7 @@ A recurring need from the owner must have the owner's words verbatim in the occu
 The block only sets the status `candidate` (on creation). `proposed` is set by `improve-bank` and `review-night-run` when the owner has actually seen the proposal there:
 
 ```bash
-python3 .scripts/improvement_register.py decision --id <id> --status proposed --date <date>
+python3 00-System/scripts/improvement_register.py decision --id <id> --status proposed --date <date>
 ```
 
 `approved` and `rejected` are written only with the owner's words verbatim (`--quote`), `done` only after approval, with a commit (`--commit`) and with an expectation (`--expectation`): what a later run must show for the fix to work. `works` is written only with a later log in which the affected recipe ran without the gap turning up (`--log`), and with what was actually seen (`--seen`), so the outcome can be held up against the expectation.
@@ -80,5 +80,5 @@ Why: reopening is a decision about the owner's register, so it needs the owner's
 **Without the owner (e.g. the night run):** use only `new` and `occurrence`. Set no status, not even `proposed`, and mention the item in the report under »To the owner«; `check_maintenance.py` accepts only new items and occurrences in the register and reports everything else as a violation.
 Why: without the owner, the night may only add to the register, never decide in it.
 
-Write in the task's log and in the final answer which items the task recorded, with number and title. This is information, not a proposal: the block does not set `proposed`, not even when the item has reached its threshold. Items above the threshold (`python3 .scripts/improvement_register.py list --ready`) are gathered for `improve-bank`, which shows the owner at most three at a time. Do not interrupt the task for an item. Commit the register together with the task; the calling task's `validate.py --changed` also covers the register, so the block runs no validation of its own.
+Write in the task's log and in the final answer which items the task recorded, with number and title. This is information, not a proposal: the block does not set `proposed`, not even when the item has reached its threshold. Items above the threshold (`python3 00-System/scripts/improvement_register.py list --ready`) are gathered for `improve-bank`, which shows the owner at most three at a time. Do not interrupt the task for an item. Commit the register together with the task; the calling task's `validate.py --changed` also covers the register, so the block runs no validation of its own.
 Why: one place for proposals keeps the owner from being asked about improvements from every task.

@@ -20,7 +20,7 @@ Every active source has its own folder: `10-Sources/<heading> — <short-id>/`. 
 
 Create subfolders only when they have content. A PDF is preserved, raw text is preserved separately, and the text-faithful reading edition is normally shown without images. Image captions, labels and tables must still be preserved.
 
-`.scripts/source_paths.py` is the shared path function. Subject notes stay in their type folders.
+`00-System/scripts/source_paths.py` is the shared path function. Subject notes stay in their type folders.
 
 ## Obsidian
 
@@ -36,7 +36,7 @@ Why: the notes' `ai_history` links to logs in the hidden `.archive/history/conve
 Filter:
 
 ```text
--path:00-System -path:02-Overviews -path:34-Conversations -path:35-Profile -path:90-Templates -path:99-Archive -path:Source-material -path:Historical-notes -path:Text-extracts -file:Reading-edition -file:README -file:AGENTS -file:CLAUDE -[kind:domain] -[status:rejected] -[type:project] -[type:conversation]
+-path:00-System -path:03-Bank -path:02-Overviews -path:34-Conversations -path:35-Profile -path:99-Archive -path:Source-material -path:Historical-notes -path:Text-extracts -file:Reading-edition -file:README -file:AGENTS -file:CLAUDE -[kind:domain] -[status:rejected] -[type:project] -[type:conversation]
 ```
 
 The colours follow the themes, that is, the domains. The owner's own working life, the domain `career`, comes first, so the career branch and the career sources get their own colour regardless of the topics' domains. The first colour group that matches wins, so a note with several domains gets the colour of the group that comes first. The colour of each domain is in [[Domains]].
@@ -77,7 +77,7 @@ Switch off the display of attachments and notes that have not been created. The 
 
 ## Moving source files
 
-A move keeps the originals' checksums and all stable note ids, and raises no extraction, OCR, source check or approval status. Active quotes are updated only when they are found again verbatim and unambiguously. Afterwards run `python3 .scripts/validate.py` and `python3 .scripts/test_source_folders.py`.
+A move keeps the originals' checksums and all stable note ids, and raises no extraction, OCR, source check or approval status. Active quotes are updated only when they are found again verbatim and unambiguously. Afterwards run `python3 00-System/scripts/validate.py` and `python3 00-System/scripts/test_source_folders.py`.
 
 
 ## Clean source form

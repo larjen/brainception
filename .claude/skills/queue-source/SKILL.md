@@ -38,13 +38,13 @@ A described queue with many entries, e.g. a folder of articles or a list of link
 ## 2. Save
 
 ```bash
-python3 .scripts/queue_source.py --file "<path>" --message "<the owner's words>"
-python3 .scripts/queue_source.py --url "<url>" --message "<the owner's words>"
+python3 00-System/scripts/queue_source.py --file "<path>" --message "<the owner's words>"
+python3 00-System/scripts/queue_source.py --url "<url>" --message "<the owner's words>"
 ```
 
 `--file` and `--url` can be repeated. Leave out `--message` when the owner has not written anything.
 
-**A file for a link that is already queued:** when the owner sends the file of a page or a PDF whose link already lies in the queue, queue it with `python3 .scripts/queue_source.py --file "<path>" --for-link <link id>`. The file entry keeps the link's id, address, date and message, and the link entry is removed, so the source is ingested once. Whether the file really is the page behind the link is the owner's word or plain from the file; in doubt queue it as an ordinary file and ask.
+**A file for a link that is already queued:** when the owner sends the file of a page or a PDF whose link already lies in the queue, queue it with `python3 00-System/scripts/queue_source.py --file "<path>" --for-link <link id>`. The file entry keeps the link's id, address, date and message, and the link entry is removed, so the source is ingested once. Whether the file really is the page behind the link is the owner's word or plain from the file; in doubt queue it as an ordinary file and ask.
 
 - A file is copied unchanged. The original stays where it is.
 - A file over 50 MiB is refused, and then nothing in the call is queued. Tell the owner the file's name and size; the owner decides whether it is shrunk or split outside the bank first. Never leave it out silently.
@@ -62,12 +62,12 @@ Answer in one line with what was queued and the number in the queue. Commit as a
 ## View and empty the queue
 
 ```bash
-python3 .scripts/queue_source.py --list
-python3 .scripts/queue_source.py --remove <id>
-python3 .scripts/queue_source.py --remove <id> --reason "<the owner's words, or why no source came of it>"
+python3 00-System/scripts/queue_source.py --list
+python3 00-System/scripts/queue_source.py --remove <id>
+python3 00-System/scripts/queue_source.py --remove <id> --reason "<the owner's words, or why no source came of it>"
 ```
 
-`--list` shows the oldest first with each file's `state` (`ok`, `missing-locally`, `hash-differs`, `size-differs` or `link`). `python3 .scripts/queue_source.py --verify` exits with 1 on problems and traces missing files in Git with a hash check; it recreates or removes nothing. `validate.py` shows the same problems as `queue_warnings`. A missing queue file is resolved with the owner: restore from Git, remove the entry or fetch the original again. `--remove` is used by `ingest-source` in its last step, when the source is fully processed and validated, and also deletes the queue's copy of the file. It refuses an entry whose source note is not yet `processed`, and an entry no source note was created from unless `--reason` says why, e.g. the owner's words about a dead link; write that reason in the log or the commit message.
+`--list` shows the oldest first with each file's `state` (`ok`, `missing-locally`, `hash-differs`, `size-differs` or `link`). `python3 00-System/scripts/queue_source.py --verify` exits with 1 on problems and traces missing files in Git with a hash check; it recreates or removes nothing. `validate.py` shows the same problems as `queue_warnings`. A missing queue file is resolved with the owner: restore from Git, remove the entry or fetch the original again. `--remove` is used by `ingest-source` in its last step, when the source is fully processed and validated, and also deletes the queue's copy of the file. It refuses an entry whose source note is not yet `processed`, and an entry no source note was created from unless `--reason` says why, e.g. the owner's words about a dead link; write that reason in the log or the commit message.
 
 ## Improvements
 

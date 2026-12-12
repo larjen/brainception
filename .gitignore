@@ -5,6 +5,6 @@ __pycache__/
 !.obsidian/bookmarks.json
 .venv/
 .cache/
-# Local environments, models and working files (.scripts/local_env.py); never in Git
+# Local environments, models and working files (00-System/scripts/local_env.py); never in Git
 .lokal/
 .local/

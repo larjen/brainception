@@ -69,7 +69,7 @@ Follow the ontology's model traceability. Record the coverage review itself on t
 
 Log the agent name, the owner's task, the coverage overview, changes, deliberate omissions, unread material and the next step. A review of one source or one excerpt must not be described as a comprehensive review of the bank.
 
-Run `python3 .scripts/validate.py --changed`. For merges, also run the checks `merge-duplicates` requires. Commit only your own files; push only at the owner's request. Deliver briefly what was missing, what has been corrected, and what the reading basis cannot settle. At most three opinion questions to the owner following `ingest-source`; no statement with the owner as sender without the owner's endorsement.
+Run `python3 00-System/scripts/validate.py --changed`. For merges, also run the checks `merge-duplicates` requires. Commit only your own files; push only at the owner's request. Deliver briefly what was missing, what has been corrected, and what the reading basis cannot settle. At most three opinion questions to the owner following `ingest-source`; no statement with the owner as sender without the owner's endorsement.
 
 ## Improvements
 

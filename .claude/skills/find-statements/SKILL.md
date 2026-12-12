@@ -36,7 +36,7 @@ Avoid words of three letters or fewer when they can occur inside other words; th
 ## 2. Search
 
 ```
-python3 .scripts/find_statements.py "empathy|compassion|understanding" "leader|leadership|manager" \
+python3 00-System/scripts/find_statements.py "empathy|compassion|understanding" "leader|leadership|manager" \
     --opposite "indifference|cynicism|callous" --exclude "11-Claims/<the statement itself>.md"
 ```
 
@@ -53,7 +53,7 @@ Read the relevant notes, not just the titles and not just the first hits: hits w
 - the check depth (`check_depth`) – only `context` may carry a point in a piece ([Workflows](../../../00-System/Workflows.md)),
 - whether it is the owner's (`owned_by_owner: true`), because then `counterpoint` and proposals following `link-notes` apply.
 
-Fix on use: if a candidate is to carry a point, a counterargument or a link, look up its open gaps with `python3 .scripts/curation_queue.py --note <path>`, and fix them with the standard's skill first. An unverified relation that is to carry something is verified with `link-notes` ([Workflows](../../../00-System/Workflows.md#ongoing-curation-and-fix-on-use)).
+Fix on use: if a candidate is to carry a point, a counterargument or a link, look up its open gaps with `python3 00-System/scripts/curation_queue.py --note <path>`, and fix them with the standard's skill first. An unverified relation that is to carry something is verified with `link-notes` ([Workflows](../../../00-System/Workflows.md#ongoing-curation-and-fix-on-use)).
 
 ## 4. Hand over
 

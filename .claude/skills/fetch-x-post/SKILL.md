@@ -38,7 +38,7 @@ Fetching from X is a download from outside. Show the owner the dry run, i.e. whi
 ## 2. Find the sources
 
 ```
-python3 .scripts/fetch_x_post.py --all
+python3 00-System/scripts/fetch_x_post.py --all
 ```
 
 The dry run shows sources with a `url` to a post on x.com or twitter.com without `original-file`, `full-source-text` or `transcript`. Sources that only have a truncated excerpt from oEmbed are included (`has_excerpt: true`), so they can get the full text.
@@ -46,9 +46,9 @@ The dry run shows sources with a `url` to a post on x.com or twitter.com without
 ## 3. Fetch without rewriting
 
 ```
-python3 .scripts/fetch_x_post.py --all --limit 5 --apply
-python3 .scripts/fetch_x_post.py "10-Sources/<heading> — <short-id>/<heading>.md" --apply
-python3 .scripts/fetch_x_post.py --show "10-Sources/<heading> — <short-id>/Source-material/<file>.json"
+python3 00-System/scripts/fetch_x_post.py --all --limit 5 --apply
+python3 00-System/scripts/fetch_x_post.py "10-Sources/<heading> — <short-id>/<heading>.md" --apply
+python3 00-System/scripts/fetch_x_post.py --show "10-Sources/<heading> — <short-id>/Source-material/<file>.json"
 ```
 
 The script:
@@ -59,7 +59,7 @@ The script:
 
 `--show` shows Jina's text when it exists, otherwise the oEmbed text.
 
-**New post from the source queue:** `python3 .scripts/fetch_x_post.py --queue <queue-entry-id>` fetches to `.local/work/fetched/<queue-entry-id>.json` and shows author, date and text, so the source note can get a title and date. If the fetch fails (e.g. HTTP 429), no source note is created and the queue entry stays. The owner put the link in the queue, so "run the queue" covers fetching exactly that link. After `create_source_note.py`: `python3 .scripts/fetch_x_post.py "10-Sources/<heading> — <short-id>/<heading>.md" --from-file .local/work/fetched/<queue-entry-id>.json --apply` adds the file without a new call to X or Jina.
+**New post from the source queue:** `python3 00-System/scripts/fetch_x_post.py --queue <queue-entry-id>` fetches to `.local/work/fetched/<queue-entry-id>.json` and shows author, date and text, so the source note can get a title and date. If the fetch fails (e.g. HTTP 429), no source note is created and the queue entry stays. The owner put the link in the queue, so "run the queue" covers fetching exactly that link. After `create_source_note.py`: `python3 00-System/scripts/fetch_x_post.py "10-Sources/<heading> — <short-id>/<heading>.md" --from-file .local/work/fetched/<queue-entry-id>.json --apply` adds the file without a new call to X or Jina.
 
 ## 4. Make the reading edition
 
@@ -77,7 +77,7 @@ Run the skill `source-check`. With `full-source-text` from Jina, quote Jina's re
 
 ## 6. Finish
 
-`python3 .scripts/validate.py --changed` with 0 errors. Log with the skill `write-log`, listing fetched, truncated and failed posts. Commit in a bounded step with a message in the content language. Push only when the owner asks for it.
+`python3 00-System/scripts/validate.py --changed` with 0 errors. Log with the skill `write-log`, listing fetched, truncated and failed posts. Commit in a bounded step with a message in the content language. Push only when the owner asks for it.
 
 ## Improvements
 

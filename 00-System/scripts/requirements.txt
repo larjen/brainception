@@ -1,0 +1,1 @@
+# The core needs no packages from outside: Python 3.9 or later is enough. PyYAML's source comes with the brain in 00-System/scripts/yaml/.

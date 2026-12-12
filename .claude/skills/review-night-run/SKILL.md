@@ -36,7 +36,7 @@ Short and concrete: how many statements were checked, how many held, and how man
 
 ## 3. Check the rules
 
-Run `python3 .scripts/check_maintenance.py --base <startcommit> --branch <the night's last commit>`. Use the night's last commit and not `HEAD` when other things have been committed since, so other people's work is not reported as the night's.
+Run `python3 00-System/scripts/check_maintenance.py --base <startcommit> --branch <the night's last commit>`. Use the night's last commit and not `HEAD` when other things have been committed since, so other people's work is not reported as the night's.
 
 - `"ok": true` → continue. Mention the files under `additions_only` to the owner; these are additions to the register, the relation proposals and under the `Counterpoint` section of the owner's notes.
 - Violations → show them to the owner, and propose `git revert` of the affected commits. If the outcome does not match what the report says, say so.
@@ -46,7 +46,7 @@ Run `python3 .scripts/check_maintenance.py --base <startcommit> --branch <the ni
 
 Check at least three of the night's decisions against the sources yourself, and choose across the queues: one statement with a deviation, one marked as checked or upgraded in check depth, and one tension or relation that the agent rejected, confirmed, changed or removed. If the night made fewer than three decisions, take them all. Preferably choose decisions on notes that texts, projects or the owner's notes build on.
 
-For each spot check: read the original (the source's reading edition, or the PDF following `check-statement`, step 1, with `python3 .scripts/local_env.py --run pdf -- …`) and the note's change (`git show <commit> -- <path>`). Judge from the source passage, not from the night's reasoning. For a relation, ask the test question from `link-notes`; for a tension, the rules in `tension` apply.
+For each spot check: read the original (the source's reading edition, or the PDF following `check-statement`, step 1, with `python3 00-System/scripts/local_env.py --run pdf -- …`) and the note's change (`git show <commit> -- <path>`). Judge from the source passage, not from the night's reasoning. For a relation, ask the test question from `link-notes`; for a tension, the rules in `tension` apply.
 
 - If the decision holds, say so with the source passage.
 - If it does not hold, follow step 5.
@@ -73,7 +73,7 @@ Record every decision that did not hold with `log-improvement` (kind `quality-er
 
 ## 7. Write the review
 
-Add `## Review – <date>` to the night's report with actor and trace following `write-log`: the owner's words verbatim, the check's outcome, each spot check with note, source passage and outcome, and what was corrected or rolled back. Run `python3 .scripts/validate.py --changed` (0 errors), and commit with a message in the content language. Push only when the owner asks for it.
+Add `## Review – <date>` to the night's report with actor and trace following `write-log`: the owner's words verbatim, the check's outcome, each spot check with note, source passage and outcome, and what was corrected or rolled back. Run `python3 00-System/scripts/validate.py --changed` (0 errors), and commit with a message in the content language. Push only when the owner asks for it.
 
 ## Improvements
 

@@ -23,7 +23,7 @@ Why: every package is a place where a new bank can break, and a download is the 
 ## 1. See what is there
 
 ```bash
-python3 .scripts/local_env.py --packages
+python3 00-System/scripts/local_env.py --packages
 ```
 
 It fetches and changes nothing. Each package says whether it is `installed`, what is `missing` when it is only partly there, and its size: `on_disk_mb` is what it takes now, `measured_mb` what it took when measured on macOS.
@@ -54,17 +54,17 @@ Why: a no to a package is not a no for ever, but an owner who is asked at every 
 Only on the owner's yes to that package.
 
 ```bash
-python3 .scripts/local_env.py --add pdf-light
+python3 00-System/scripts/local_env.py --add pdf-light
 ```
 
 For `pdf-full`, first find a Python 3.12 or newer. The search fetches nothing and also finds a Python installed by uv or the Windows launcher:
 
 ```bash
-python3 .scripts/local_env.py --find-python docling
-python3 .scripts/local_env.py --add pdf-full --python <the python found>
+python3 00-System/scripts/local_env.py --find-python docling
+python3 00-System/scripts/local_env.py --add pdf-full --python <the python found>
 ```
 
-If the search finds none, show its `guidance`: fetching a Python is one more download and needs its own yes. `--add` builds the packages it needs first, fetches the models and ends with the check; its `ok` must be true, and `python3 .scripts/local_env.py --status` shows the same check again. A package that is already there can be added again: only what is missing is fetched.
+If the search finds none, show its `guidance`: fetching a Python is one more download and needs its own yes. `--add` builds the packages it needs first, fetches the models and ends with the check; its `ok` must be true, and `python3 00-System/scripts/local_env.py --status` shows the same check again. A package that is already there can be added again: only what is missing is fetched.
 
 If a step fails, show the owner the error and say plainly what failed. Do not install the packages another way and do not go on as if the package were there (Agent instructions point 17). `--packages` shows what a failed build left; `--remove` takes it away.
 
@@ -78,7 +78,7 @@ Show the owner what is removed and how much space it frees (`on_disk_mb` from st
 On the owner's yes:
 
 ```bash
-python3 .scripts/local_env.py --remove pdf-full
+python3 00-System/scripts/local_env.py --remove pdf-full
 ```
 
 It deletes the package's environment and models in the hidden local folder and nothing else: sources, reading editions, work files and settings stay, and the package can be added again later.

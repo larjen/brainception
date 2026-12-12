@@ -5,7 +5,7 @@ description: Decide whether a wish, a question or a process correction from the 
 
 # Recurring needs
 
-The block decides what counts as a repetition. The registration itself, the statuses and the owner's decisions follow `log-improvement` and the register [Improvements](../../../00-System/Improvements.md) with the kind `recurring-need`. Ongoing registration is authorised; do not ask again.
+The block decides what counts as a repetition. The registration itself, the statuses and the owner's decisions follow `log-improvement` and the register [Improvements](../../../03-Bank/Improvements.md) with the kind `recurring-need`. Ongoing registration is authorised; do not ask again.
 
 ## Contract
 
@@ -21,7 +21,7 @@ The block decides what counts as a repetition. The registration itself, the stat
 
 ## 1. Spot a need
 
-Do the current task first. Then check whether the same desired result or the same process correction has occurred before: read the register (`python3 .scripts/improvement_register.py list`), and search `34-Conversations/` and the project folders in a targeted way with words and synonyms for the need. Read the context of a hit before counting. Do not go through the whole history after every question.
+Do the current task first. Then check whether the same desired result or the same process correction has occurred before: read the register (`python3 00-System/scripts/improvement_register.py list`), and search `34-Conversations/` and the project folders in a targeted way with words and synonyms for the need. Read the context of a hit before counting. Do not go through the whole history after every question.
 
 - Normally register only at **two independent requests**. Two different sources for which the owner asks for the same kind of lookup can count. The owner can explicitly ask for registration after one occurrence.
 - A retry after an agent error, a quoted old question, a clarification or an agent summary is not a new occurrence. The same topic with different goals is not the same need.

@@ -15,7 +15,7 @@ Why: clutter makes the bank heavier to search and read, and Git keeps everything
 | | |
 | --- | --- |
 | Kind | block |
-| Takes | the candidate list from `.scripts/empty_trash.py` and the owner's answer |
+| Takes | the candidate list from `00-System/scripts/empty_trash.py` and the owner's answer |
 | Delivers | deleted files (without Git: files moved to `.archive/trash/`), the register `.archive/deleted.json` and a log |
 | Object types | `conversation`, `system` |
 | Uses | `write-log`, `log-improvement`; neighbours `tidy-history`, `close-project`, `maintain` and `merge-duplicates` |
@@ -26,8 +26,8 @@ Why: clutter makes the bank heavier to search and read, and Git keeps everything
 
 The script refuses these, even if they are on the list:
 
-- **Core:** current system notes such as Purpose, Agent instructions, Ontology, Voice, Workflows, the overviews, `Improvements`, the status pages and Journal, and every note in `00-System/` that has no status line of its own. Only a note that states its status, e.g. »**Status:** afsluttet«, is a plan and can be a candidate; a system note that is no longer in use is first given a status line with the owner, not put on the list.
-- **Script:** files and folders that a script or a skill still reads, e.g. the registers in `00-System/curation/` that a script names.
+- **Core:** current system notes such as Purpose, Agent instructions, Ontology, Voice, Workflows, the overviews, `Improvements`, the status pages and Journal, and every note in `00-System/` or `03-Bank/` that has no status line of its own. Nothing in `00-System/`, the program, is ever a candidate. Only a note that states its status, e.g. »**Status:** afsluttet«, is a plan and can be a candidate; a system note that is no longer in use is first given a status line with the owner, not put on the list.
+- **Script:** files and folders that a script or a skill still reads, e.g. the registers in `03-Bank/curation/` that a script names.
 - **The owner's:** files that the owner's own or endorsed notes, own words, approvals or the improvement register refer to, and any folder that holds such a file, whatever its file type. They are the documentation of the owner's words and decisions.
 - **Relation:** files and folders that subject notes point to in metadata (`topics`, `related`, `sources` …). An archived folder can still be in use this way, so check it before proposing it. Archived notes count too: when a note elsewhere in `99-Archive/` points into the folder, the folder is protected, because `validate.py` checks archived notes and would report every such link as broken. Notes inside the folder pointing to each other do not protect it. If the folder really is clutter, the notes that point to it are dealt with first, in a clean-up of their own.
 - **Documentation:** the note history in `.archive/history/notes/`. The current source check is kept there, and `validate.py` reads it. Deleting it leaves checked statements without documentation.
@@ -37,12 +37,12 @@ Subject notes, sources and source material are not included. They are curated by
 ## 1. Find candidates
 
 ```bash
-python3 .scripts/empty_trash.py status
-python3 .scripts/empty_trash.py candidates            # logs and history older than 30 days
-python3 .scripts/empty_trash.py candidates --days 0   # everything, regardless of age
+python3 00-System/scripts/empty_trash.py status
+python3 00-System/scripts/empty_trash.py candidates            # logs and history older than 30 days
+python3 00-System/scripts/empty_trash.py candidates --days 0   # everything, regardless of age
 ```
 
-The categories are `conversation-log`, `plan-and-proposal` (completed plans in `00-System/` and archived project folders in `99-Archive/Projects/`, the whole folder as one candidate), `note-history`, `archive-folder` (other folders in `99-Archive/`, each folder as one candidate) and `unused-register` (files and folders in `00-System/curation/`, `.archive/checks/` and `.archive/history/curation/` that no script reads). `note-history` is always empty, because the history is protected. Each candidate has a path, size and age; plans have their status line and project folders their status. `should_archive` shows closed projects that still lie in `36-Projects/`; they are closed with `close-project` and are not candidates until they are archived. `protected_items` shows what was kept out and why.
+The categories are `conversation-log`, `plan-and-proposal` (completed plans in `03-Bank/` and archived project folders in `99-Archive/Projects/`, the whole folder as one candidate), `note-history`, `archive-folder` (other folders in `99-Archive/`, each folder as one candidate) and `unused-register` (files and folders in `03-Bank/curation/`, `.archive/checks/` and `.archive/history/curation/` that no script reads). `note-history` is always empty, because the history is protected. Each candidate has a path, size and age; plans have their status line and project folders their status. `should_archive` shows closed projects that still lie in `36-Projects/`; they are closed with `close-project` and are not candidates until they are archived. `protected_items` shows what was kept out and why.
 
 ## 2. Assess
 
@@ -62,8 +62,8 @@ Show per category the count, size and 3–5 examples with a line on why they are
 Write the approved paths in a JSON list in the scratchpad (not in the bank). Create the log with `write-log` first, so `--log` points to a file that exists.
 
 ```bash
-python3 .scripts/empty_trash.py delete --list <list.json> --yes "<the owner's words, verbatim>" --log "[[<log>]]" --date <YYYY-MM-DD>          # dry run
-python3 .scripts/empty_trash.py delete --list <list.json> --yes "<the owner's words, verbatim>" --log "[[<log>]]" --date <YYYY-MM-DD> --apply
+python3 00-System/scripts/empty_trash.py delete --list <list.json> --yes "<the owner's words, verbatim>" --log "[[<log>]]" --date <YYYY-MM-DD>          # dry run
+python3 00-System/scripts/empty_trash.py delete --list <list.json> --yes "<the owner's words, verbatim>" --log "[[<log>]]" --date <YYYY-MM-DD> --apply
 ```
 
 The tool:
@@ -75,12 +75,12 @@ The tool:
 If the owner said no to everything, record that the clean-up has been carried out, so `bank_status.py` stops reporting it as due:
 
 ```bash
-python3 .scripts/empty_trash.py acknowledge --yes "<the owner's words, verbatim>" --log "[[<log>]]" --date <YYYY-MM-DD>
+python3 00-System/scripts/empty_trash.py acknowledge --yes "<the owner's words, verbatim>" --log "[[<log>]]" --date <YYYY-MM-DD>
 ```
 
 ## 5. Check and finish
 
-1. `python3 .scripts/validate.py` with 0 errors. The test suite belongs to changes of the script, not to a clean-up.
+1. `python3 00-System/scripts/validate.py` with 0 errors. The test suite belongs to changes of the script, not to a clean-up.
 2. Log with `write-log`: categories, number of files, space freed, the owner's words and what was kept out.
 3. With Git, commit in a bounded step with a message in the content language. Push only when the owner asks for it.
 

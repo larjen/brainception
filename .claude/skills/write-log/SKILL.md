@@ -35,13 +35,13 @@ If in doubt between conversation and batch, use conversation. When a batch revea
 ## 1. Create the log and the actor
 
 ```bash
-python3 .scripts/traces.py new --category conversation --title "<topic> – <agent> <YYYY-MM-DD>" --date <YYYY-MM-DD> \
+python3 00-System/scripts/traces.py new --category conversation --title "<topic> – <agent> <YYYY-MM-DD>" --date <YYYY-MM-DD> \
   --agent "<agent>" --model "<model>" --model-id <id> --evidence "<where the model name is documented>" \
   [--domain <domain>] --owner-words "<the owner's words, verbatim>" --actor-out .local/work/actor-<topic>.json \
   [--project "<Title>"] [--kind dialogue]
 ```
 
-`--domain` can be repeated and is needed as soon as the bank has a domain: `validate.py` rejects a conversation log without one. Only in a new bank without domains is it left out; the log gets its domain later with `python3 .scripts/traces.py domain --log <log.md> --domain <key> --date <YYYY-MM-DD>`. `--project` puts the log in the project folder with `part_of` to the project; `--kind dialogue` marks a sparring log. The title names the agent (e.g. "Claude" or "Codex"). Agent, model and version are written as they are actually documented in the run; otherwise `unknown` with an explanation in `--evidence`. The actor file contains `log` as a wikilink to the log; use it for all `ai_history` entries in the task. A batch log gets a wikilink with the full path, because it lies in a hidden folder; the validator follows it.
+`--domain` can be repeated and is needed as soon as the bank has a domain: `validate.py` rejects a conversation log without one. Only in a new bank without domains is it left out; the log gets its domain later with `python3 00-System/scripts/traces.py domain --log <log.md> --domain <key> --date <YYYY-MM-DD>`. `--project` puts the log in the project folder with `part_of` to the project; `--kind dialogue` marks a sparring log. The title names the agent (e.g. "Claude" or "Codex"). Agent, model and version are written as they are actually documented in the run; otherwise `unknown` with an explanation in `--evidence`. The actor file contains `log` as a wikilink to the log; use it for all `ai_history` entries in the task. A batch log gets a wikilink with the full path, because it lies in a hidden folder; the validator follows it.
 
 ## 1b. Model traceability (`ai_history`)
 
@@ -50,7 +50,7 @@ Follow [Ontology – Model traceability for AI work](../../../00-System/Ontology
 ## 2. Extend the log as you go
 
 ```bash
-python3 .scripts/traces.py add --log <path-to-log.md> --heading "<Source 2 – …>" --text-file <section.md>
+python3 00-System/scripts/traces.py add --log <path-to-log.md> --heading "<Source 2 – …>" --text-file <section.md>
 ```
 
 Keep the owner's words, the agent's interpretation and decisions apart (Agent instructions point 7). Use tables for checks: statement, before, after and reason. End with check results and the next step. Existing text in the log is not changed.
@@ -61,26 +61,26 @@ When something in a note is replaced – a corrected wording, a new source check
 
 1. Save the text being replaced verbatim in a work file in `.local/work/`, with the heading as in the note.
 2. Edit the note so it shows only what is current.
-3. Run `python3 .scripts/traces.py history --note <note.md> --text-file <work file> --date <YYYY-MM-DD> --actor-file <actor.json>`.
+3. Run `python3 00-System/scripts/traces.py history --note <note.md> --text-file <work file> --date <YYYY-MM-DD> --actor-file <actor.json>`.
 
 The script refuses if the text still stands in the note, and never touches own and endorsed notes. The first time, the note gets `history:` in its frontmatter. The body gets no link.
 Why: the archive is hidden in Obsidian, so a link in the body would be dead.
 
-Merges with `.scripts/merge_notes.py … --actor-file <actor.json>` move their own traces. The move is not a subject assessment; the subject action is recorded as usual in the note's `ai_history`.
+Merges with `00-System/scripts/merge_notes.py … --actor-file <actor.json>` move their own traces. The move is not a subject assessment; the subject action is recorded as usual in the note's `ai_history`.
 
 ## 4. Update the project
 
 If the log is about a project, bring the project note up to date before the session ends, so it is the point to resume from:
 
 ```bash
-python3 .scripts/projects.py status --title "<Title>" --next-step "<next step>" --where "<where the work stopped>" [--status active|paused]
+python3 00-System/scripts/projects.py status --title "<Title>" --next-step "<next step>" --where "<where the work stopped>" [--status active|paused]
 ```
 
-The script sets `next_step`, `paused_at`, `status` and `updated` and rebuilds the navigation and the project overview, so the overview is committed with the project note and not left stale. A project note changed by hand does not get that: run `python3 .scripts/refresh.py` before the commit, as step 5 says. If the project is finished, use `close-project`.
+The script sets `next_step`, `paused_at`, `status` and `updated` and rebuilds the navigation and the project overview, so the overview is committed with the project note and not left stale. A project note changed by hand does not get that: run `python3 00-System/scripts/refresh.py` before the commit, as step 5 says. If the project is finished, use `close-project`.
 
 ## 5. Finish
 
-Run `python3 .scripts/refresh.py`, which rebuilds the overviews and the navigation the changes affect in one command. Then `python3 .scripts/validate.py --changed` must give 0 errors; it checks that `ai_history` points to a conversation log, also in the archive, and that every `history:` belongs to the note. Commit the log together with the work it describes. Add the files by name, and check right before the commit that only the task's own files are included; the rule is in `AGENTS.md` under "Do not touch the other agent's uncommitted files".
+Run `python3 00-System/scripts/refresh.py`, which rebuilds the overviews and the navigation the changes affect in one command. Then `python3 00-System/scripts/validate.py --changed` must give 0 errors; it checks that `ai_history` points to a conversation log, also in the archive, and that every `history:` belongs to the note. Commit the log together with the work it describes. Add the files by name, and check right before the commit that only the task's own files are included; the rule is in `AGENTS.md` under "Do not touch the other agent's uncommitted files".
 
 ## Improvements
 

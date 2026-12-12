@@ -38,8 +38,8 @@ Own and endorsed notes (`origin: own`, `endorsement`, `own_words`) are never tou
 ## 1. Statements and tensions
 
 ```bash
-python3 .scripts/tidy_history.py statements --folder 11-Claims --limit 50                 # dry run
-python3 .scripts/tidy_history.py statements --folder 11-Claims --limit 50 --apply --actor <actor.json> --date <YYYY-MM-DD>
+python3 00-System/scripts/tidy_history.py statements --folder 11-Claims --limit 50                 # dry run
+python3 00-System/scripts/tidy_history.py statements --folder 11-Claims --limit 50 --apply --actor <actor.json> --date <YYYY-MM-DD>
 ```
 
 `--folder` is `11-Claims`, `15-Opinions`, `16-First-principles` or `12-Tensions`; single notes can also be given as paths. The actor file contains agent, model, model_id, evidence and `log` as a wikilink to the actual log from the skill `write-log`, which must exist before `--apply`.
@@ -57,35 +57,35 @@ The move is not a subject assessment and is therefore not recorded as a new sour
 ## 1a. Body without traces in all notes
 
 ```bash
-python3 .scripts/tidy_history.py body <note.md> ...                                  # dry run
-python3 .scripts/tidy_history.py body --all --apply --actor <actor.json> --date <YYYY-MM-DD>
+python3 00-System/scripts/tidy_history.py body <note.md> ...                                  # dry run
+python3 00-System/scripts/tidy_history.py body --all --apply --actor <actor.json> --date <YYYY-MM-DD>
 ```
 
 Applies to sources, statements, tensions, people, organisations, products and topics.
 Why: the body is for humans, the frontmatter for machines.
 
-Moves the same history sections as above and also the link lists that the navigation replaces (`Extracted claims` and `Sources` on people, organisations and products), unchanged to the history file. A section `## History and documentation` that only links into the hidden archive is removed; `history:` is the trace. The approved short source form (`Citation`, `Read the source`, `Assessment and caveats`, `Statements in the bank`) and own and endorsed notes are not touched. Afterwards run `python3 .scripts/navigation.py --all --apply`.
+Moves the same history sections as above and also the link lists that the navigation replaces (`Extracted claims` and `Sources` on people, organisations and products), unchanged to the history file. A section `## History and documentation` that only links into the hidden archive is removed; `history:` is the trace. The approved short source form (`Citation`, `Read the source`, `Assessment and caveats`, `Statements in the bank`) and own and endorsed notes are not touched. Afterwards run `python3 00-System/scripts/navigation.py --all --apply`.
 
 ## 1b. Source checks out of the body
 
 ```bash
-python3 .scripts/tidy_history.py checks <note.md> ...                                # dry run
-python3 .scripts/tidy_history.py checks <note.md> --apply --actor <actor.json> --date <YYYY-MM-DD>
-python3 .scripts/tidy_history.py checks --all --apply --actor <actor.json> --date <YYYY-MM-DD>
+python3 00-System/scripts/tidy_history.py checks <note.md> ...                                # dry run
+python3 00-System/scripts/tidy_history.py checks <note.md> --apply --actor <actor.json> --date <YYYY-MM-DD>
+python3 00-System/scripts/tidy_history.py checks --all --apply --actor <actor.json> --date <YYYY-MM-DD>
 ```
 
-Applies to sources, statements and tensions. It is run after a new source check or triage (`check-statement`, `tension`) and after 1 and 1a. In sources and statements every `Source check` section, also the latest, moves unchanged to the history file; the result is in the fields and shown in the type line. In a tension the latest `Triage` reasoning becomes the body, and the earlier body and older triages move to the history file. Own and endorsed notes are not touched. Afterwards run `python3 .scripts/navigation.py` on the notes.
+Applies to sources, statements and tensions. It is run after a new source check or triage (`check-statement`, `tension`) and after 1 and 1a. In sources and statements every `Source check` section, also the latest, moves unchanged to the history file; the result is in the fields and shown in the type line. In a tension the latest `Triage` reasoning becomes the body, and the earlier body and older triages move to the history file. Own and endorsed notes are not touched. Afterwards run `python3 00-System/scripts/navigation.py` on the notes.
 
 ## 2. Status pages and finished logs
 
 The tool does not cover these; do it by hand by the same rule and show the owner the batch first:
 
-- **Status pages** in `00-System/`: write a new page with what is current, and put the earlier text unchanged in the page's history file with `.scripts/traces.py history` (the skill `write-log`, step 3). Live figures come from `bank_status.py`, not from status pages.
+- **Status pages** in `03-Bank/`: write a new page with what is current, and put the earlier text unchanged in the page's history file with `00-System/scripts/traces.py history` (the skill `write-log`, step 3). Live figures come from `bank_status.py`, not from status pages.
 - **Finished batch logs** in `34-Conversations/`: move only mechanical batch logs, never logs with the owner's words, decisions or own opinions. The validator follows references to `.archive/history/conversations/`; redirect all `ai_history` references to a moved log in the same commit.
 
 ## 3. Check and finish
 
-1. `python3 .scripts/validate.py` with 0 errors. It checks that every `history:` points to a file in `.archive/history/` that belongs to the note.
+1. `python3 00-System/scripts/validate.py` with 0 errors. It checks that every `history:` points to a file in `.archive/history/` that belongs to the note.
 2. Spot check: read at least five tidied notes and their history files, and confirm that no content is missing.
 3. Log with the skill `write-log` as a batch log with the batch, number of notes, moved section types and check results.
 4. Commit in bounded steps, one per batch, with a message in the content language. Push only when the owner asks for it.
