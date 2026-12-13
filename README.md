@@ -1,13 +1,13 @@
 <!-- blank-brain-guide: set-up-bank replaces this page with the bank's front page -->
 # Brainception
 
-**A knowledge bank kept by your AI agent, built to grow with emerging, more capable AI models.**
+**A knowledge bank kept by your AI agent. It improves as you use it, and gets better with every more capable AI model.**
 
 Build on what you know. Get into what you don't. See what you weren't looking for.
 
 You give the bank what you read, watch and think. The agent keeps the notes in order: every source is kept, every statement is tied to where it came from, and your own opinions stand beside them, so you can see how you relate to what the bank holds. Everything is Markdown in a folder on your own computer, made to be read and explored in Obsidian, where you can follow the relationships between the notes: what supports what, what contradicts it, what says the same, where an opinion came from and which opinion stands against it.
 
-Version 0.13.0 (build 93dbf23f).
+Version 0.13.1 (build 57e5877a).
 
 ## What it is for
 

@@ -4,8 +4,8 @@
  "title": "Brainception",
  "repository": "https://github.com/larjen/brainception",
  "shown_locale": "en",
- "version": "0.13.0",
- "build": "93dbf23f",
+ "version": "0.13.1",
+ "build": "57e5877a",
  "modules": {
   "pdf": 22,
   "fetchers": 5,

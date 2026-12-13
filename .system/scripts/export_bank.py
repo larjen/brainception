@@ -371,7 +371,7 @@ def guide(dest, spec, version, based_on=None, build=None):
     repository = spec.get('repository')
     folder_suffix = re.sub('[^a-z0-9]+', '-', (spec.get('title') or 'brain').lower()).strip('-') or 'brain'
     lines = [GUIDE_MARK, '# %s' % (spec.get('title') or 'Blank brain'), '',
-             '**A knowledge bank kept by your AI agent, built to grow with emerging, more capable AI models.**', '',
+             '**A knowledge bank kept by your AI agent. It improves as you use it, and gets better with every more capable AI model.**', '',
              'Build on what you know. Get into what you don\'t. See what you weren\'t looking for.', '',
              'You give the bank what you read, watch and think. The agent keeps the notes in order: every source is kept, '
              'every statement is tied to where it came from, and your own opinions stand beside them, so you can see how '
