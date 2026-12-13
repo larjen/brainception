@@ -3,8 +3,8 @@ id: system-workflows
 type: system
 origin: agent
 method: generated
-created: '2026-12-12'
-updated: '2026-12-12'
+created: '2026-12-13'
+updated: '2026-12-13'
 ---
 # Workflows
 

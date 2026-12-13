@@ -1,35 +1,90 @@
 <!-- blank-brain-guide: set-up-bank replaces this page with the bank's front page -->
 # Brainception
 
-A knowledge bank that an AI agent keeps for you. You give it what you read, watch and think. It keeps the sources, writes down what they say with a citation checked against the original, and sets it beside what you think yourself. Everything is Markdown notes in a folder on your own computer.
+**A knowledge bank kept by your AI agent, built to grow with emerging, more capable AI models.**
 
-Version 0.12.0 (build 73b26977).
+Build on what you know. Get into what you don't. See what you weren't looking for.
 
-## What you get
+You give the bank what you read, watch and think. The agent keeps the notes in order: every source is kept, every statement is tied to where it came from, and your own opinions stand beside them, so you can see how you relate to what the bank holds. Everything is Markdown in a folder on your own computer, made to be read and explored in Obsidian, where you can follow the relationships between the notes: what supports what, what contradicts it, what says the same, where an opinion came from and which opinion stands against it.
 
-- **Sources kept whole.** Articles, PDFs, web pages, video subtitles and posts are saved unchanged, each with an edition made for reading.
-- **Statements you can trace.** The agent extracts the central claims, findings, opinions and advice of a source. Each one names its sender and is tied to a citation that is checked against the original.
-- **Your own opinions, kept apart.** What you think is recorded in your words and marked as yours. The agent writes its counterpoint beside it and never changes your wording.
-- **Tensions.** Where two statements pull against each other, the bank says so instead of smoothing it over.
-- **Projects.** One folder for each thing you write or think through, with the agent as sparring partner.
+Version 0.12.1 (build 70c1bcf9).
+
+## What it is for
+
+The bank gathers your knowledge and your experience in one place, so that you can:
+
+- **Build on what you know.** What you have read and thought is there to look up, so you go deeper instead of starting over.
+- **Get into what you do not know, quickly.** Give the bank the sources on a new subject, and it shows who says what, where they disagree and how it meets what you already think.
+- **See connections you were not looking for.** A new statement is held against the whole bank, across subjects, and the bank says where it supports or contradicts something that is there.
+
+## How it works
+
+Two loops run in the bank. One makes the bank know more for every source. The other makes the agent work better for every task.
+
+### The bank learns the subject
+
+1. You send the agent a link or a file. It is put in a queue.
+2. The agent keeps the original unchanged and makes an edition for reading.
+3. It extracts the central statements of the source: claims, findings, opinions and advice. Each one names its sender and is tied to a citation that is checked against the original.
+4. It searches the bank for the same statement, for support and for counterarguments. Where two statements pull against each other, it records a tension instead of smoothing it over.
+5. It asks you at most three questions about what you think yourself. Your answer is recorded in your words, as yours, and the agent writes its counterpoint beside it.
+6. The next source meets a bank that knows more, about the subject and about you.
+
+An example: you give the bank an article that says remote teams get more done. The bank already holds a study that found the opposite for new employees, and your own opinion that trust takes time together. The agent links the three, records the tension and asks where you stand. The next time you write or decide something about remote work, you begin there.
+
+### The bank learns the work
+
+1. Every task ends with the agent writing down what went wrong or was missing, its own errors included.
+2. A gap that comes back is counted on the same item, and a wish you state twice becomes a candidate for a new skill.
+3. When you ask what should be improved, the agent shows at most three recommendations with the evidence, the change and what it costs.
+4. Nothing is changed without your yes. The agent proposes; you decide.
+
+### The brain keeps getting better
+
+The brain is two things kept apart: the program (skills, rules and scripts) and your data (notes, sources and your own words).
+
+The program is written for an AI agent, and it is built to grow with emerging, more capable AI models: a more capable model follows it better and finds more in it to improve.
+
+An improvement is nothing but updated program files. Your bank takes a newer version by replacing them, and hands its own improvements on by sending them. Your data never travels and is never touched, and you see what changes before a line is written.
+
+### The bank as a sparring partner
+
+The bank is also someone to think with. Ask the agent to spar with you about a dilemma, a decision or a text, and it answers from what the bank holds: your own words, the sources and the counterarguments, and it shows how thoroughly each piece of evidence has been checked. It says where it disagrees with you. The conversation is kept in a project, so you can take it up again.
+
+### Why you can trust what it holds
+
+- **Sources kept whole.** Articles, PDFs, web pages, video subtitles and posts are saved unchanged.
+- **Statements you can trace.** Every statement names its sender and its citation, and says how thoroughly it has been checked.
+- **Your words stay yours.** What you think is marked as yours and is never reworded. What the agent writes is marked as the agent's.
 - **A trail.** Every task is logged, and with Git every change can be seen and undone.
-- **Private by default.** The bank stays on your computer. Nothing is pushed or shared unless you ask.
+- **Your files stay with you.** The bank is a folder on your computer. It pushes and shares nothing unless you ask.
+
+## What it asks of you
+
+- **An AI coding agent, and its usage.** Reading and checking a source is work for the agent and counts against your plan with its provider.
+- **Trust in your AI provider.** The bank is not private from the agent. What the agent reads and writes, your sources and your own words included, is sent to the AI provider you use and handled on its terms. Do not put in the bank what must not leave your computer.
+- **Your answers.** The agent asks what you think, and asks before it changes how it works. Maintenance is meant to take at most half an hour of your week.
+- **Patience at the start.** A new bank is empty. The connections come with what you put in.
 
 This copy holds the system only: skills, rules, scripts, templates and the type registry. It holds no notes, sources or settings; they come when you set it up.
 
 ## Install
 
-Paste this into the Code tab of Claude Desktop, or into another AI agent that can run commands on your computer:
+The block below is the install script. You do not run it yourself: copy the whole block and paste it into an AI agent that can run commands on your computer, for example the Code tab of Claude Desktop. The agent does the rest.
 
 ```text
 Install the knowledge bank from https://github.com/larjen/brainception for me:
-1. Check that Python 3.9 or later is installed, and tell me how to install it if it is missing. Check also whether Git is installed; Git is optional.
-2. Ask me my first name and where the new bank is to live, and suggest a folder in my home folder named `<first name>-brainception`, in lower case with only a-z, 0-9 and hyphens (æ, ø and å become ae, oe and aa; other accents are dropped), so the name is safe on every system. With Git, clone the repository there; without Git, download the repository as a ZIP file and unpack it with Python (`python -m zipfile -e <file> <folder>`), which keeps the file names on every system; the ZIP file holds one top folder, and its content is what goes in the new folder.
-3. Read AGENTS.md in that folder and run the skill set-up-bank there with me.
-4. When it is done, tell me to open that folder for all later work with the bank.
+
+1. Check that I have Python 3.9 or later, and tell me how to get it if I do not. Git is optional.
+
+2. Ask my first name and where the bank is to live. Suggest the folder `<first name>-brainception` in my home folder, in lower case with only a-z, 0-9 and hyphens.
+
+3. Clone the repository into that folder. Without Git, download it as a ZIP file, unpack it with `python -m zipfile -e <file> <folder>` and move what is in its one top folder into the new folder.
+
+4. Read AGENTS.md in the folder, run the skill set-up-bank there with me, and tell me to open that folder for all later work.
 ```
 
-The agent asks for your name and the language of your notes, and sets the bank up on your computer. Nothing is pushed to this repository.
+The agent asks for your name and the language of your notes, and sets the bank up in a folder on your computer. Nothing is sent to this repository.
 
 ## What it needs
 
@@ -66,10 +121,12 @@ Open the bank's folder with the agent and say what you want in your own words. S
 | "Put this in the bank", with a file or a link | The source is put in the queue for ingestion. |
 | "Ingest the queue now" | Each source gets its note and a reading edition, and its central statements are extracted, given topics and checked for tensions with what the bank already holds. |
 | "I think …" | Your opinion is recorded in your words, as yours. |
-| "What do I think about …?" | The agent finds your own opinions and the statements around them. |
+| "Challenge my belief about …" | The agent finds your own opinion and the statements that support and contradict it, and writes its counterpoint beside your words. |
+| "Spar with me about …" | The agent finds the sources, your own words and the counterarguments, checks the decisive claims against the original and keeps the conversation in a project, so it can be resumed. |
 | "Does this statement hold?" | The statement is checked against the source's original, and an overstated rendering is corrected with its history kept. |
-| "I want to write about …" | A project folder is made with your brief, a goal and a next step. |
-| "What is the bank missing?" | The agent shows where sources are unchecked, statements lack a source and duplicates wait. |
+| "I want to dive deep into …" | A project folder is made with your brief, a goal and a next step, and the agent gathers what the bank holds on the subject: sources, your own words, counterarguments and connections across subjects. |
+| "Update the bank" | The agent fetches the newer version, shows what changes and replaces only the program files on your yes. |
+| "Make a blank brain for a friend" | The program is exported to a new folder without your notes, sources or settings. Sharing it is your own step. |
 
 ## Updating
 
