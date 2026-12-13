@@ -19,23 +19,23 @@ description: Write the agent's counterpoint in the counterpoint section of the o
 
 ## 1. What to write
 
-Under the note's `## Counterpoint`: what speaks against it, what the statement costs, and which notes challenge or support it – with a link, a short reason and the linked statement's check depth, e.g. »(check: passage)«. The owner's note has no check depth of its own; it rests on the owner's words ([Ontology](../../../00-System/Ontology.md), "Reading depth and check depth"). Mention a statement with `passage`, `summary` or `none` with that caveat, so the owner can see how well the counterpoint is known. Mark it »Agent's counterpoint, <date>«, and write that the owner has not taken a position. If there is no counterpoint for a new note, write what was searched.
+Under the note's `## Counterpoint`: what speaks against it, what the statement costs, and which notes challenge or support it – with a link, a short reason and the linked statement's check depth, e.g. »(check: passage)«. The owner's note has no check depth of its own; it rests on the owner's words ([Ontology](../../../.system/Ontology.md), "Reading depth and check depth"). Mention a statement with `passage`, `summary` or `none` with that caveat, so the owner can see how well the counterpoint is known. Mark it »Agent's counterpoint, <date>«, and write that the owner has not taken a position. If there is no counterpoint for a new note, write what was searched.
 
 ## 2. Rules
 
 - Append only: never change the owner's verbatim wording, `## Verbatim wording`, `## Origin` or earlier `Counterpoint` text, and never settle a tension on the owner's behalf.
 - Choose the link itself with `link-notes`; it stands as a suggestion until the owner says yes.
-- Fix on use: look up the linked statement's open gaps with `curation_queue.py --note <path>`, and fix them before it is used as a counterpoint, or mention the gap as a caveat ([Workflows](../../../00-System/Workflows.md#ongoing-curation-and-fix-on-use)).
+- Fix on use: look up the linked statement's open gaps with `curation_queue.py --note <path>`, and fix them before it is used as a counterpoint, or mention the gap as a caveat ([Workflows](../../../.system/Workflows.md#ongoing-curation-and-fix-on-use)).
 - The `Counterpoint` section is not approved just because the statement is confirmed; write whether the owner has taken a position on it.
 - Record the addition in the note's `ai_history` (`action: counterpoint`) with an actor from `write-log`.
 
 ## 3. Write with the tool
 
-Always write with `00-System/scripts/counterpoint_note.py`, never by loading and dumping the note again.
+Always write with `.system/scripts/counterpoint_note.py`, never by loading and dumping the note again.
 Why: loading and dumping the note again rewrites the metadata of the owner's note.
 
 ```bash
-python3 00-System/scripts/counterpoint_note.py --note "<path>" --label "<source or sender>" --text-file counterpoint.md \
+python3 .system/scripts/counterpoint_note.py --note "<path>" --label "<source or sender>" --text-file counterpoint.md \
     --actor-file actor.json --date <date> --scope "Agent's counterpoint added under Counterpoint (<label>)."
 ```
 

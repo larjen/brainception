@@ -19,9 +19,9 @@ description: Create and triage tensions between statements – new candidates, c
 
 ## 1. Create
 
-A real dilemma or a possible contradiction between two statements becomes a new tension in `12-Tensions/`, written by `tension_note.py` as described below (the tool does not read the template `Template – tension.md`, which only shows the form), with `between` (the two sides), `status: candidate` and `kind` according to the test in [Ontology](../../../00-System/Ontology.md): `dilemma`, `disagreement` or `contradiction`. The same topic is not a tension.
+A real dilemma or a possible contradiction between two statements becomes a new tension in `12-Tensions/`, written by `tension_note.py` as described below (the tool does not read the template `Template – tension.md`, which only shows the form), with `between` (the two sides), `status: candidate` and `kind` according to the test in [Ontology](../../../.system/Ontology.md): `dilemma`, `disagreement` or `contradiction`. The same topic is not a tension.
 
-Write the note with the tool, never by hand: put the tension in a specification and run `python3 00-System/scripts/tension_note.py spec.json`, first as a dry run and then with `--apply`.
+Write the note with the tool, never by hand: put the tension in a specification and run `python3 .system/scripts/tension_note.py spec.json`, first as a dry run and then with `--apply`.
 Why: front matter written by hand has broken the YAML, for example on an apostrophe in a statement's name.
 
 ```json
@@ -53,10 +53,10 @@ Read both sides in `between` and their sources, not just the titles.
 - If a side is unchecked, say so in the reason; a rejection then rests on the notes' text, not on the original source.
 - **Absence is checked, not assumed:** before the text of a tension, a triage or a contribution says that a source does not mention, cite or discuss something, search the source's whole reading edition for it, with the name, its inflections and likely other spellings, and look at the source note's `mentions`. Write the search words and the extent searched in the reason, e.g. the three words searched for and "the whole reading edition, 12 pages". Narrow the sentence to what was searched for and found: "does not discuss Kotter's steps", not "does not mention Kotter", when the source cites the person about something else. Without a reading edition, or when only part of it has been read, do not write the absence; write what the part read says.
   Why: a claim of absence is a claim about the whole text, and the notes' summaries cannot carry it.
-- Write the sides' check depth in the reason, e.g. »sides: context / passage«. The tension has no field of its own; its check depth is that of the weakest side ([Ontology](../../../00-System/Ontology.md), "Reading depth and check depth"), and the topic's navigation (`00-System/scripts/navigation.py`) shows it. A contradiction between two `passage` statements may arise because neither source has been read in context; say so, and confirm it only when the conflict is clear in the passages read.
+- Write the sides' check depth in the reason, e.g. »sides: context / passage«. The tension has no field of its own; its check depth is that of the weakest side ([Ontology](../../../.system/Ontology.md), "Reading depth and check depth"), and the topic's navigation (`.system/scripts/navigation.py`) shows it. A contradiction between two `passage` statements may arise because neither source has been read in context; say so, and confirm it only when the conflict is clear in the passages read.
 - If one side is the owner's own note, it is not changed; the tension is shown to the owner.
 
-Move an older triage that the new one replaces to the tension's history file with `write-log`, step 3. Record the triage in `ai_history` (`action: triage`). Then run `python3 00-System/scripts/tidy_history.py checks <note.md> --apply --date <YYYY-MM-DD> --actor <actor.json>` and `python3 00-System/scripts/navigation.py <note.md> --apply`: the triage's reason becomes the tension's body text, and the previous body text is moved to the history file. So write the reason so it can be read on its own: what is at stake, and who says what.
+Move an older triage that the new one replaces to the tension's history file with `write-log`, step 3. Record the triage in `ai_history` (`action: triage`). Then run `python3 .system/scripts/tidy_history.py checks <note.md> --apply --date <YYYY-MM-DD> --actor <actor.json>` and `python3 .system/scripts/navigation.py <note.md> --apply`: the triage's reason becomes the tension's body text, and the previous body text is moved to the history file. So write the reason so it can be read on its own: what is at stake, and who says what.
 Why: the reader should meet the current assessment first, with earlier text kept in history.
 
 ## Improvements

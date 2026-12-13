@@ -5,7 +5,7 @@ description: Find and merge duplicate notes and PDFs – people, organisations, 
 
 # Curate duplicates
 
-Follow [Agent instructions](../../../00-System/Agent%20instructions.md) point 5 and [Workflows](../../../00-System/Workflows.md) under "PDF duplicates" and "Merging notes".
+Follow [Agent instructions](../../../.system/Agent%20instructions.md) point 5 and [Workflows](../../../.system/Workflows.md) under "PDF duplicates" and "Merging notes".
 
 ## Contract
 
@@ -21,8 +21,8 @@ Follow [Agent instructions](../../../00-System/Agent%20instructions.md) point 5 
 
 ## 1. Find candidates
 
-- **Notes:** `python3 00-System/scripts/find_duplicates.py` (or `--type person`, `organization`, `source`, `claim`, `first_principle`, `opinion`, `product`, `topic`). It groups notes that share a name (without a hash suffix such as » (1a2b3c4d)«), a URL or an original PDF. It changes nothing. A feed or front-page address, which points at no single document, is not a basis; the notes that carry one are named under `urls_not_identifying`.
-- **PDFs:** `python3 00-System/scripts/remove_pdf_duplicates.py` shows files with the same bytes or the same shrunk original. `validate.py` also reports them as errors.
+- **Notes:** `python3 .system/scripts/find_duplicates.py` (or `--type person`, `organization`, `source`, `claim`, `first_principle`, `opinion`, `product`, `topic`). It groups notes that share a name (without a hash suffix such as » (1a2b3c4d)«), a URL or an original PDF. It changes nothing. A feed or front-page address, which points at no single document, is not a basis; the notes that carry one are named under `urls_not_identifying`.
+- **PDFs:** `python3 .system/scripts/remove_pdf_duplicates.py` shows files with the same bytes or the same shrunk original. `validate.py` also reports them as errors.
 - Work in batches, e.g. one type or ten groups at a time. Start with the groups that have the most grounds at once, e.g. both name and URL.
 
 ## 2. Verify identity
@@ -38,10 +38,10 @@ Names alone are not enough. Two people can have the same name, and two claims ca
 **Not duplicates:** when the group has been read and the notes are different things, record it, so the group does not come back in every run:
 
 ```bash
-python3 00-System/scripts/find_duplicates.py --decide <A.md> <B.md> [<C.md> …] --reason "<what separates them>" --log "[[<log>]]"
+python3 .system/scripts/find_duplicates.py --decide <A.md> <B.md> [<C.md> …] --reason "<what separates them>" --log "[[<log>]]"
 ```
 
-The notes must be the whole candidate group. The decision is written to `03-Bank/curation/duplicate-rulings.json`, bound to the notes' ids and the group's basis; the group reopens if its members or basis change. The register is never edited by hand. A group left in doubt gets no decision. Without the owner (through `maintain`) the register is closed: the group and the reason go under `## To the owner`.
+The notes must be the whole candidate group. The decision is written to `00-Settings/curation/duplicate-rulings.json`, bound to the notes' ids and the group's basis; the group reopens if its members or basis change. The register is never edited by hand. A group left in doubt gets no decision. Without the owner (through `maintain`) the register is closed: the group and the reason go under `## To the owner`.
 
 **Leftovers before archiving or merging:** a person or organisation note can be a mistranscription, a group (such as »Others«) or a leftover after corrected sender edges. Before it is archived or merged:
 
@@ -63,10 +63,10 @@ The owner's own notes (`origin: own`, `own_words`, notes with `endorsement`) are
 
 ## 4. Merge
 
-- **Notes:** dry run `python3 00-System/scripts/merge_notes.py KEEP.md DUPLICATE.md [DUPLICATE.md …]`. Read the result, then run again with `--apply --reason "<what the identity rests on>" --actor-file <actor.json>`. The kept note inherits the duplicate's `materials`, `ai_history`, aliases, domains and relations. The text goes under `## Merged – <date>`, and all links are redirected. With `--actor-file <actor.json>` from `write-log`, the tool moves the merge trace, the duplicate's text included, to the kept note's history file instead of leaving it in the note.
-- **The files it touches:** the dry run lists every file whose links would be redirected and marks those that are closed without the owner: the owner's own notes, `00-System/`, `03-Bank/`, the templates and the career branch. If the list, the kept note or a duplicate holds one, `--apply` is refused. With the owner in the session, add `--owner-present`; without the owner, leave the group and write it under `## To the owner` with the files that stopped it.
+- **Notes:** dry run `python3 .system/scripts/merge_notes.py KEEP.md DUPLICATE.md [DUPLICATE.md …]`. Read the result, then run again with `--apply --reason "<what the identity rests on>" --actor-file <actor.json>`. The kept note inherits the duplicate's `materials`, `ai_history`, aliases, domains and relations. The text goes under `## Merged – <date>`, and all links are redirected. With `--actor-file <actor.json>` from `write-log`, the tool moves the merge trace, the duplicate's text included, to the kept note's history file instead of leaving it in the note.
+- **The files it touches:** the dry run lists every file whose links would be redirected and marks those that are closed without the owner: the owner's own notes, `.system/`, `00-Settings/`, the templates and the career branch. If the list, the kept note or a duplicate holds one, `--apply` is refused. With the owner in the session, add `--owner-present`; without the owner, leave the group and write it under `## To the owner` with the files that stopped it.
 - **A note that is not an independent entity** (e.g. an invented figure in a source): `--only-origin` with the source note as the kept note. Other links become plain text.
-- **PDFs:** `python3 00-System/scripts/remove_pdf_duplicates.py --apply`. It keeps the copy with the most readable name and registers the rest in `03-Bank/curation/pdf-duplicates.json`.
+- **PDFs:** `python3 .system/scripts/remove_pdf_duplicates.py --apply`. It keeps the copy with the most readable name and registers the rest in `00-Settings/curation/pdf-duplicates.json`.
 
 ## 5. Follow-up for merged sources and statements
 
@@ -76,7 +76,7 @@ The owner's own notes (`origin: own`, `own_words`, notes with `endorsement`) are
 
 ## 6. Check and log
 
-1. `python3 00-System/scripts/validate.py` with 0 errors.
+1. `python3 .system/scripts/validate.py` with 0 errors.
 2. Log with the skill `write-log`: each merge with what the identity rests on, each recorded »not duplicates« decision, and the groups you left in doubt, with reasons. With the owner, it is a conversation log with the owner's words verbatim. Without the owner (through `maintain`) there are no owner words to quote; write the same in the night's report under `## Done`, and mention doubtful groups under `## To the owner`.
 3. Commit in a bounded step with a message in the content language. Push only when the owner asks for it.
 

@@ -36,20 +36,20 @@ A **product note** (`17-Products/`, `Template – product.md`) is created for na
 
 ## 2. Find before you create
 
-Search on name and aliases, including spelling variants and abbreviations, before creating, so the same person or organisation does not get two notes: `python3 00-System/scripts/search.py "<name>" --type person` (or `organization`, `product`), and read `similar` in the dry run of step 3, which lists existing notes with a name or alias close to the new one. If the note exists, link to it. Names from transcripts may be misheard; verify the spelling in another source before the name becomes a note. For a YouTube video that other source is first the video's own description, which `fetch_transcript.py --queue` saves as `video_info.description` in the fetched file. If the identity is doubtful, do not create a new one; mention it to the owner and use `merge-duplicates` if two notes turn out to be the same. A name that does not identify the person or organisation unambiguously, e.g. a first name alone, gets `--identity-incomplete` (`identity: incomplete`).
+Search on name and aliases, including spelling variants and abbreviations, before creating, so the same person or organisation does not get two notes: `python3 .system/scripts/search.py "<name>" --type person` (or `organization`, `product`), and read `similar` in the dry run of step 3, which lists existing notes with a name or alias close to the new one. If the note exists, link to it. Names from transcripts may be misheard; verify the spelling in another source before the name becomes a note. For a YouTube video that other source is first the video's own description, which `fetch_transcript.py --queue` saves as `video_info.description` in the fetched file. If the identity is doubtful, do not create a new one; mention it to the owner and use `merge-duplicates` if two notes turn out to be the same. A name that does not identify the person or organisation unambiguously, e.g. a first name alone, gets `--identity-incomplete` (`identity: incomplete`).
 
 **An existing note with a shorter or other name.** When a source documents that an existing note is the same person or organisation under a fuller or different name, e.g. »A. Hansen« from a reference list and »Anna Hansen« in a talk about the same book, do not create a second note and do not leave the short name alone. Verify the identity first, through the same work, the same source or the same affiliation; a similar name is not enough, and in doubt nothing is changed and the owner is told. Then give the note the name with the tool, first as a dry run:
 
 ```bash
-python3 00-System/scripts/create_actor.py --existing "<the note's name>" --alias "<other spelling>" --basis "<which source documents the name, and where>" --actor-file <actor.json> [--apply]
-python3 00-System/scripts/create_actor.py --existing "<A. Name>" --rename "<Full Name>" --basis "…" --actor-file <actor.json> [--apply]
+python3 .system/scripts/create_actor.py --existing "<the note's name>" --alias "<other spelling>" --basis "<which source documents the name, and where>" --actor-file <actor.json> [--apply]
+python3 .system/scripts/create_actor.py --existing "<A. Name>" --rename "<Full Name>" --basis "…" --actor-file <actor.json> [--apply]
 ```
 
 - `--alias` (repeatable) is for another spelling, an abbreviation or a name in another language; the note keeps its name.
-- `--rename` is for the full name of a note that carries initials or an incomplete name. The note gets the new file name and title, the old name stays in `aliases`, the `id` does not change, and every link to the old name is pointed at the new one. The dry run lists the files whose links change (`relinked`). If the note or one of them is closed without the owner (`closed_without_owner`: the owner's own notes, `00-System/`, `03-Bank/`, templates, the career branch), `--apply` needs `--owner-present` and is not run without the owner.
+- `--rename` is for the full name of a note that carries initials or an incomplete name. The note gets the new file name and title, the old name stays in `aliases`, the `id` does not change, and every link to the old name is pointed at the new one. The dry run lists the files whose links change (`relinked`). If the note or one of them is closed without the owner (`closed_without_owner`: the owner's own notes, `.system/`, `00-Settings/`, templates, the career branch), `--apply` needs `--owner-present` and is not run without the owner.
 - Both write one `ai_history` entry with `--basis`, and refuse a name another actor note already carries; then the two notes are candidates for `merge-duplicates`.
-- A rename follows the links in the numbered folders, as a merge does. Text in the hidden archive (`.archive/`) keeps the old name on purpose: it is history, it is not link-checked, and the old name is still found through the note's alias. The tool therefore writes nothing in `renamed` in `00-System/types.json`.
-- After a rename, run `python3 00-System/scripts/refresh.py` and `python3 00-System/scripts/validate.py --changed`, and name the old and the new name in the log. `identity: incomplete` is removed only when the new name identifies them unambiguously; the tool does not touch it.
+- A rename follows the links in the numbered folders, as a merge does. Text in the hidden archive (`.history/`) keeps the old name on purpose: it is history, it is not link-checked, and the old name is still found through the note's alias. The tool therefore writes nothing in `renamed` in `.system/types.json`.
+- After a rename, run `python3 .system/scripts/refresh.py` and `python3 .system/scripts/validate.py --changed`, and name the old and the new name in the log. `identity: incomplete` is removed only when the new name identifies them unambiguously; the tool does not touch it.
 Why: a note under initials is not found by a search on the full name, and a second note for the same person splits the statements between two senders.
 
 ## 3. Write the note
@@ -57,9 +57,9 @@ Why: a note under initials is not found by a search on the full name, and a seco
 Create the note with the tool, never by hand:
 
 ```bash
-python3 00-System/scripts/create_actor.py --type person --name "<Name>" --role "<the role as the source states it>" --basis "<which source the name was read in, and where>" --actor-file <actor.json>            # dry run
-python3 00-System/scripts/create_actor.py --type organization --kind <kind> --name "<Name>" --role "…" --basis "…" --actor-file <actor.json> --apply
-python3 00-System/scripts/create_actor.py --type product --maker "<Organisation>" --name "<Name>" --role "…" --basis "…" --actor-file <actor.json> --apply
+python3 .system/scripts/create_actor.py --type person --name "<Name>" --role "<the role as the source states it>" --basis "<which source the name was read in, and where>" --actor-file <actor.json>            # dry run
+python3 .system/scripts/create_actor.py --type organization --kind <kind> --name "<Name>" --role "…" --basis "…" --actor-file <actor.json> --apply
+python3 .system/scripts/create_actor.py --type product --maker "<Organisation>" --name "<Name>" --role "…" --basis "…" --actor-file <actor.json> --apply
 ```
 
 - `--role` is one or two sentences with roles and affiliations as the source states them. The tool adds the sentence »The role is described as the sources state it and has not been verified.«.

@@ -35,11 +35,11 @@ Footnote: n=63.
 }
 ```
 
-`changes` are applied in order. Each `before` must occur exactly once in the current text. A full reconstruction can also be recorded as the whole page's before/after with an explanation of columns, figures and tables. `reading_sha256` applies to the resulting UTF-8 text before HTML escaping in the Markdown file, with no spaces or line breaks trimmed. For a PDF's page check the corrections are not applied and the hash is not computed by hand: write the decisions per page as a specification and let `python3 00-System/scripts/apply_page_check.py` apply them, compute the hash and write the check file; see prepare-source, step 3. For a single image outside a raw package the hash can be computed with `pdf_contract.digest` in the chosen Python environment.
+`changes` are applied in order. Each `before` must occur exactly once in the current text. A full reconstruction can also be recorded as the whole page's before/after with an explanation of columns, figures and tables. `reading_sha256` applies to the resulting UTF-8 text before HTML escaping in the Markdown file, with no spaces or line breaks trimmed. For a PDF's page check the corrections are not applied and the hash is not computed by hand: write the decisions per page as a specification and let `python3 .system/scripts/apply_page_check.py` apply them, compute the hash and write the check file; see prepare-source, step 3. For a single image outside a raw package the hash can be computed with `pdf_contract.digest` in the chosen Python environment.
 
 The reviewer uses `partly-checked` and concrete `issues` when only samples or parts of the page have been reviewed. `checked` and an empty list of remaining points require an actual verbatim and structural review of the whole page. No machine metric gives this approval. Date and reviewer are required; add the actual agent/model and `unknown` for an unknown version/id.
 
-Technical addresses and preserved print information must be kept out of the visible reading text, while they are still kept in the documentation; see [PDF source text](../../../../00-System/PDF%20source%20text.md). Unique information and footnotes that carry content are kept in place. The figure's text can be rebuilt, but the visible PDF page must still be directly accessible.
+Technical addresses and preserved print information must be kept out of the visible reading text, while they are still kept in the documentation; see [PDF source text](../../../../.system/PDF%20source%20text.md). Unique information and footnotes that carry content are kept in place. The figure's text can be rebuilt, but the visible PDF page must still be directly accessible.
 
 
 ## Docling in the bank

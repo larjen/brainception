@@ -5,7 +5,7 @@ description: Record, confirm, change and find the owner's own statements and own
 
 # Opinions
 
-Follow [Agent instructions](../../../00-System/Agent%20instructions.md) item 2 and [Ontology](../../../00-System/Ontology.md) under "Statements" and "The owner's statements over time". Run `git pull --ff-only` before writing.
+Follow [Agent instructions](../../../.system/Agent%20instructions.md) item 2 and [Ontology](../../../.system/Ontology.md) under "Statements" and "The owner's statements over time". Run `git pull --ff-only` before writing.
 
 The owner is a person in the bank, and the owner's statements follow the same ontology as everyone else's: the content decides the object type, the owner's person note is in `by`, and `endorsement` shows the owner's endorsement. Sources' opinions are `opinion` with the source as sender. The agent's views are proposals in the conversation log. None of them may look like the owner's. If the owner's statement does not fit the classification, tell the owner; the classification must be extended, and the owner's statement must not be forced in.
 Why: the owner's views are recorded on the same terms as everyone else's, so they can be compared and challenged like any other statement.
@@ -46,9 +46,9 @@ Search with `find-statements` on the opinion's core concepts, synonyms, English 
 
 ## 3. Create the statement
 
-First classify by the test questions in [Ontology](../../../00-System/Ontology.md), step by step. Most of what the owner says is opinions or advice, but a descriptive statement is a claim or a first principle, also when it is the owner's. The endorsement does not decide the type. If you are in doubt, ask the owner.
+First classify by the test questions in [Ontology](../../../.system/Ontology.md), step by step. Most of what the owner says is opinions or advice, but a descriptive statement is a claim or a first principle, also when it is the owner's. The endorsement does not decide the type. If you are in doubt, ask the owner.
 
-File by `00-System/templates/`: `15-Opinions/` for `opinion`, `11-Claims/` for `claim` and `16-First-principles/` for `first_principle`:
+File by `.system/templates/`: `15-Opinions/` for `opinion`, `11-Claims/` for `claim` and `16-First-principles/` for `first_principle`:
 
 - `id` with a prefix by type, `origin: own`, `endorsement: provisional`, `status: unresolved`, `by` to the owner's person note, `topics` with 1–3 subdomains by `assign-topics` and `domains` derived from them, `approval_reference` to the log (e.g. `'[[<log>]], Q1'`).
 - `source_check: unchecked`, and for `claim` and `first_principle` also `confidence: unassessed`. The owner's statements rest on `approval_reference` and possibly `quotes` and need no `sources`, unless they build on a source.
@@ -67,7 +67,7 @@ Body text in this order:
 
 Also create an `own_words` note in `30-Own-words/` when the owner delivers a longer text that must be kept verbatim. The statement then quotes it with `quotes`. Own words are never changed. If the text is an exploratory thought or doubt without an endorsed position, it gets `kind: reflection` and does not become an opinion.
 
-Fields of an `own_words` note, following `00-System/templates/Template – own_words.md`:
+Fields of an `own_words` note, following `.system/templates/Template – own_words.md`:
 
 - `id` with the prefix `own_words-`, `origin: own` and `by` to the owner's person note;
 - `approval_reference`: a text with a wikilink to the log and the place in it, as on the statement. `validate.py` rejects own words without it;
@@ -99,7 +99,7 @@ The agent may propose opinions as questions, e.g. after an ingestion or source c
 
 ## 8. Finish
 
-1. `python3 00-System/scripts/validate.py --changed` with 0 errors. If it reports `overview_warnings`, run `python3 00-System/scripts/refresh.py`, which rebuilds the overviews and the affected navigation in one command.
+1. `python3 .system/scripts/validate.py --changed` with 0 errors. If it reports `overview_warnings`, run `python3 .system/scripts/refresh.py`, which rebuilds the overviews and the affected navigation in one command.
 2. Log with the skill `write-log` as a conversation log: the owner's words verbatim, what was created or changed, and the agent's interpretation, each separately.
 3. Commit in a bounded step with a message in the content language. Push only when the owner asks for it. Never publish or share an opinion outside the vault and the private repo.
 
